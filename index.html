@@ -109,46 +109,85 @@
         <button id="btnCloseBranchGate" onclick="closeBranchGate()" class="hidden w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-lg flex items-center justify-center shrink-0">×</button>
       </div>
       <div class="p-5 sm:p-6 space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button id="branchCard-1040" onclick="selectBranch('1040')" class="text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/50 transition group">
-            <div class="flex items-center justify-between">
-              <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-mono text-xs font-extrabold">1040</span>
-              <span id="branchCheck-1040" class="hidden text-xs font-bold text-indigo-600">✓ Aktif</span>
-            </div>
-            <div class="text-base font-extrabold text-slate-900 mt-2 group-hover:text-indigo-700">JPI Bandung</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Piutang, Stock &amp; Omzet Bandung</div>
-          </button>
+        <!-- Tampilan 1: Pilih 4 Cabang -->
+        <div id="branchListView" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button id="branchCard-1040" onclick="selectBranch('1040')" class="text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/50 transition group">
+              <div class="flex items-center justify-between gap-1">
+                <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-mono text-xs font-extrabold">1040</span>
+                <span id="branchCheck-1040" class="text-[11px] font-bold text-slate-400">🔒</span>
+              </div>
+              <div class="text-base font-extrabold text-slate-900 mt-2 group-hover:text-indigo-700">JPI Bandung</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Piutang, Stock &amp; Omzet Bandung</div>
+            </button>
 
-          <button id="branchCard-1041" onclick="selectBranch('1041')" class="text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/50 transition group">
-            <div class="flex items-center justify-between">
-              <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-mono text-xs font-extrabold">1041</span>
-              <span id="branchCheck-1041" class="hidden text-xs font-bold text-indigo-600">✓ Aktif</span>
-            </div>
-            <div class="text-base font-extrabold text-slate-900 mt-2 group-hover:text-indigo-700">JPI Cirebon</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Piutang, Stock &amp; Omzet Cirebon</div>
-          </button>
+            <button id="branchCard-1041" onclick="selectBranch('1041')" class="text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/50 transition group">
+              <div class="flex items-center justify-between gap-1">
+                <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-mono text-xs font-extrabold">1041</span>
+                <span id="branchCheck-1041" class="text-[11px] font-bold text-slate-400">🔒</span>
+              </div>
+              <div class="text-base font-extrabold text-slate-900 mt-2 group-hover:text-indigo-700">JPI Cirebon</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Piutang, Stock &amp; Omzet Cirebon</div>
+            </button>
 
-          <button id="branchCard-1042" onclick="selectBranch('1042')" class="text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/50 transition group">
-            <div class="flex items-center justify-between">
-              <span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 font-mono text-xs font-extrabold">1042</span>
-              <span id="branchCheck-1042" class="hidden text-xs font-bold text-indigo-600">✓ Aktif</span>
-            </div>
-            <div class="text-base font-extrabold text-slate-900 mt-2 group-hover:text-indigo-700">JPI Sukabumi</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Piutang, Stock &amp; Omzet Sukabumi</div>
-          </button>
+            <button id="branchCard-1042" onclick="selectBranch('1042')" class="text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/50 transition group">
+              <div class="flex items-center justify-between gap-1">
+                <span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 font-mono text-xs font-extrabold">1042</span>
+                <span id="branchCheck-1042" class="text-[11px] font-bold text-slate-400">🔒</span>
+              </div>
+              <div class="text-base font-extrabold text-slate-900 mt-2 group-hover:text-indigo-700">JPI Sukabumi</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Piutang, Stock &amp; Omzet Sukabumi</div>
+            </button>
 
-          <button id="branchCard-1043" onclick="selectBranch('1043')" class="text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/50 transition group">
-            <div class="flex items-center justify-between">
-              <span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 font-mono text-xs font-extrabold">1043</span>
-              <span id="branchCheck-1043" class="hidden text-xs font-bold text-indigo-600">✓ Aktif</span>
-            </div>
-            <div class="text-base font-extrabold text-slate-900 mt-2 group-hover:text-indigo-700">JPI Tasikmalaya</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Piutang, Stock &amp; Omzet Tasikmalaya</div>
-          </button>
+            <button id="branchCard-1043" onclick="selectBranch('1043')" class="text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/50 transition group">
+              <div class="flex items-center justify-between gap-1">
+                <span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 font-mono text-xs font-extrabold">1043</span>
+                <span id="branchCheck-1043" class="text-[11px] font-bold text-slate-400">🔒</span>
+              </div>
+              <div class="text-base font-extrabold text-slate-900 mt-2 group-hover:text-indigo-700">JPI Tasikmalaya</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Piutang, Stock &amp; Omzet Tasikmalaya</div>
+            </button>
+          </div>
+          <div id="branchAuthFooter" class="hidden pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+            <span id="branchAuthStatusText" class="text-emerald-700 font-semibold"></span>
+            <button type="button" onclick="logoutBranchAuth()" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold transition">
+              🔒 Kunci / Logout
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 text-center pt-1">
+            Setiap cabang dilindungi password. Pilih cabang untuk memasukkan password akses.
+          </p>
         </div>
-        <p class="text-[11px] text-slate-400 text-center pt-1">
-          Pilihan cabang Anda otomatis diingat saat membuka aplikasi kembali. Anda bisa ganti cabang kapan saja dari menu atas.
-        </p>
+
+        <!-- Tampilan 2: Input Password Cabang -->
+        <form id="branchPasswordView" onsubmit="submitBranchPassword(event)" class="hidden space-y-4">
+          <div class="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-200 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">🔒 Verifikasi Akses Cabang</div>
+              <div id="branchPwTargetTitle" class="text-base font-extrabold text-slate-900 mt-0.5">JPI Bandung (1040)</div>
+            </div>
+            <button type="button" onclick="cancelBranchPassword()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs font-semibold transition shrink-0">
+              ← Ganti
+            </button>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="branchPasswordInput" class="block text-xs font-bold text-slate-700">Masukkan Password</label>
+            <input id="branchPasswordInput" type="password" autocapitalize="none" autocorrect="off" autocomplete="off" required
+              placeholder="Ketik password cabang..."
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+            <p id="branchPasswordError" class="hidden text-sm text-rose-600 font-extrabold pt-1"></p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btnBranchPwSubmit" type="submit" class="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold shadow-sm transition">
+              🔓 Masuk
+            </button>
+            <button type="button" onclick="cancelBranchPassword()" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">
+              Batal
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -1461,6 +1500,18 @@ const API = {
     if (IS_GAS) return gasCall("apiVerifyViewerPin", pin);
     return { ok: true };
   },
+  async verifyBranchPassword(branchCode, password) {
+    if (IS_GAS) return gasCall("apiVerifyBranchPassword", { branchCode, password });
+    // Fallback mode trial offline lokal (tanpa plaintext password)
+    const s = String(password || "").trim().toLowerCase();
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) & 0x7fffffff;
+    const hex = h.toString(16);
+    if (hex === "1c43934f") return { ok: true, role: "super", branchCode };
+    const map = { "1041": "5a1464e", "1042": "686a908", "1043": "6988cee" };
+    if (map[branchCode] && hex === map[branchCode]) return { ok: true, role: "branch", branchCode };
+    return { ok: false, error: "Yaelaaahh!!!" };
+  },
   async getMonitoring() {
     const bc = this.bCode();
     if (IS_GAS) return gasCall("apiGetMonitoring", bc);
@@ -1862,9 +1913,9 @@ async function initApp() {
       return;
     }
 
-    // Cek cabang terakhir yang dibuka dari localStorage (atau query ?cabang=1040)
+    // Cek cabang terakhir yang dibuka & pastikan sudah lolos verifikasi password
     const savedBranch = getSavedBranchCode();
-    if (savedBranch) {
+    if (savedBranch && hasBranchAccess(savedBranch)) {
       STATE.activeBranch = savedBranch;
       updateBranchHeaderUI();
       await refreshAllData();
@@ -1876,12 +1927,56 @@ async function initApp() {
   }
 }
 
+function getBranchAuth() {
+  try {
+    const raw = localStorage.getItem("jpi_branch_auth");
+    if (!raw) return { role: "", allowed: [] };
+    const parsed = JSON.parse(raw);
+    return {
+      role: parsed && parsed.role === "super" ? "super" : (parsed && parsed.role === "branch" ? "branch" : ""),
+      allowed: Array.isArray(parsed && parsed.allowed) ? parsed.allowed : []
+    };
+  } catch (_) {
+    return { role: "", allowed: [] };
+  }
+}
+
+function hasBranchAccess(code) {
+  if (!SALES_ORG_MAP[code]) return false;
+  const auth = getBranchAuth();
+  return auth.role === "super" || auth.allowed.includes(code);
+}
+
+function grantBranchAccess(code, role) {
+  const auth = getBranchAuth();
+  if (role === "super") {
+    auth.role = "super";
+    auth.allowed = ["1040", "1041", "1042", "1043"];
+  } else {
+    if (auth.role !== "super") auth.role = "branch";
+    if (!auth.allowed.includes(code)) auth.allowed.push(code);
+  }
+  try { localStorage.setItem("jpi_branch_auth", JSON.stringify(auth)); } catch (_) {}
+}
+
+function logoutBranchAuth() {
+  try {
+    localStorage.removeItem("jpi_branch_auth");
+    localStorage.removeItem("jpi_active_branch");
+  } catch (_) {}
+  STATE.activeBranch = "";
+  STATE.pendingBranchCode = "";
+  updateBranchHeaderUI();
+  cancelBranchPassword();
+  openBranchGate(false);
+  showToast("Akses dikunci. Pilih cabang & masukkan password untuk masuk.", "info");
+}
+
 function getSavedBranchCode() {
   try {
     const params = new URLSearchParams(window.location.search || "");
     const qBranch = normStr(params.get("cabang") || params.get("branch"));
     if (qBranch && SALES_ORG_MAP[qBranch]) {
-      localStorage.setItem("jpi_active_branch", qBranch);
       return qBranch;
     }
     const saved = normStr(localStorage.getItem("jpi_active_branch"));
@@ -1892,6 +1987,7 @@ function getSavedBranchCode() {
 
 function updateBranchHeaderUI() {
   const code = STATE.activeBranch;
+  const auth = getBranchAuth();
   const label = code ? `${getSalesOrgLabel(code)} (${code})` : "Pilih Cabang";
   const badgeEl = document.getElementById("activeBranchBadgeText");
   if (badgeEl) badgeEl.textContent = label;
@@ -1901,16 +1997,43 @@ function updateBranchHeaderUI() {
   ["1040", "1041", "1042", "1043"].forEach(c => {
     const card = document.getElementById("branchCard-" + c);
     const chk = document.getElementById("branchCheck-" + c);
+    const unlocked = hasBranchAccess(c);
     if (card) {
       card.className = (c === code)
         ? "text-left p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 shadow-sm transition group"
         : "text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/50 transition group";
     }
-    if (chk) chk.classList.toggle("hidden", c !== code);
+    if (chk) {
+      if (c === code) {
+        chk.textContent = "✓ Aktif";
+        chk.className = "text-xs font-bold text-indigo-600";
+      } else if (unlocked) {
+        chk.textContent = "🔓 Terbuka";
+        chk.className = "text-[11px] font-bold text-emerald-600";
+      } else {
+        chk.textContent = "🔒";
+        chk.className = "text-[11px] font-bold text-slate-400";
+      }
+    }
   });
+
+  const footer = document.getElementById("branchAuthFooter");
+  const statusEl = document.getElementById("branchAuthStatusText");
+  if (footer && statusEl) {
+    if (auth.role === "super") {
+      footer.classList.remove("hidden");
+      statusEl.textContent = "👑 Super Admin aktif (akses semua 4 cabang)";
+    } else if (auth.allowed.length > 0) {
+      footer.classList.remove("hidden");
+      statusEl.textContent = `🔓 Akses terbuka: ${auth.allowed.map(c => getSalesOrgLabel(c)).join(", ")}`;
+    } else {
+      footer.classList.add("hidden");
+    }
+  }
 }
 
 function openBranchGate(allowClose) {
+  cancelBranchPassword();
   updateBranchHeaderUI();
   const closeBtn = document.getElementById("btnCloseBranchGate");
   if (closeBtn) closeBtn.classList.toggle("hidden", !allowClose || !STATE.activeBranch);
@@ -1919,10 +2042,85 @@ function openBranchGate(allowClose) {
 
 function closeBranchGate() {
   if (!STATE.activeBranch) return;
+  cancelBranchPassword();
   document.getElementById("branchGate").classList.add("hidden");
 }
 
+function openBranchPasswordPrompt(code) {
+  STATE.pendingBranchCode = code;
+  document.getElementById("branchListView").classList.add("hidden");
+  document.getElementById("branchPasswordView").classList.remove("hidden");
+  document.getElementById("branchPwTargetTitle").textContent = `${getSalesOrgLabel(code)} (${code})`;
+  const errEl = document.getElementById("branchPasswordError");
+  errEl.classList.add("hidden");
+  errEl.textContent = "";
+  const inp = document.getElementById("branchPasswordInput");
+  inp.value = "";
+  setTimeout(() => inp.focus(), 40);
+}
+
+function cancelBranchPassword() {
+  STATE.pendingBranchCode = "";
+  const pv = document.getElementById("branchPasswordView");
+  const lv = document.getElementById("branchListView");
+  if (pv) pv.classList.add("hidden");
+  if (lv) lv.classList.remove("hidden");
+  const errEl = document.getElementById("branchPasswordError");
+  if (errEl) { errEl.classList.add("hidden"); errEl.textContent = ""; }
+}
+
+async function submitBranchPassword(e) {
+  if (e) e.preventDefault();
+  const code = STATE.pendingBranchCode;
+  if (!SALES_ORG_MAP[code]) return;
+  const inp = document.getElementById("branchPasswordInput");
+  const errEl = document.getElementById("branchPasswordError");
+  const btn = document.getElementById("btnBranchPwSubmit");
+  const pw = inp.value;
+
+  errEl.classList.add("hidden");
+  btn.disabled = true;
+  btn.textContent = "Memeriksa...";
+  try {
+    const res = await API.verifyBranchPassword(code, pw);
+    if (res && res.ok) {
+      grantBranchAccess(code, res.role);
+      cancelBranchPassword();
+      if (res.role === "super") {
+        showToast("👑 Super Admin berhasil masuk — akses semua cabang terbuka!", "success");
+      } else {
+        showToast(`🔓 Akses ${getSalesOrgLabel(code)} berhasil dibuka!`, "success");
+      }
+      await enterBranch(code);
+    } else {
+      const msg = (res && res.error) || "Yaelaaahh!!!";
+      errEl.textContent = msg;
+      errEl.classList.remove("hidden");
+      showToast(msg, "error");
+      inp.value = "";
+      inp.focus();
+    }
+  } catch (err) {
+    const msg = "Gagal verifikasi: " + (err.message || err);
+    errEl.textContent = msg;
+    errEl.classList.remove("hidden");
+    showToast(msg, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔓 Masuk";
+  }
+}
+
 async function selectBranch(code) {
+  if (!SALES_ORG_MAP[code]) return;
+  if (!hasBranchAccess(code)) {
+    openBranchPasswordPrompt(code);
+    return;
+  }
+  await enterBranch(code);
+}
+
+async function enterBranch(code) {
   if (!SALES_ORG_MAP[code]) return;
   const isChanged = STATE.activeBranch !== code;
   STATE.activeBranch = code;
@@ -1959,7 +2157,7 @@ async function submitViewerPin() {
   if (res.ok) {
     document.getElementById("viewerGate").classList.add("hidden");
     const savedBranch = getSavedBranchCode();
-    if (savedBranch) {
+    if (savedBranch && hasBranchAccess(savedBranch)) {
       STATE.activeBranch = savedBranch;
       updateBranchHeaderUI();
       await refreshAllData();
