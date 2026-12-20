@@ -1,4 +1,4 @@
-const CACHE_NAME = "jpi-piutang-pwa-v1";
+const CACHE_NAME = "jpi-piutang-pwa-v2";
 const APP_SHELL = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
@@ -23,9 +23,9 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET" || req.url.includes("script.google.com") || req.url.includes("googleusercontent.com")) {
     return;
   }
-  // Network-first untuk halaman HTML agar selalu dapat update terbaru, fallback ke cache jika offline
+  // Network-first dengan cache: 'no-cache' agar update index.html di GitHub Pages langsung terbaca (tidak tertahan HTTP cache 10 menit)
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: "no-cache" })
       .then((res) => {
         if (res && res.status === 200 && res.type === "basic") {
           const copy = res.clone();
