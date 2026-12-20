@@ -803,7 +803,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-sm sm:text-base font-bold text-slate-900">Monitoring Omzet &amp; Pencapaian (Net Price)</h2>
-            <p class="text-[11px] text-slate-500 mt-0.5">Nilai diambil dari kolom <b>Net Price</b> (dikurangi Retur <b>ZR01</b>). <b>CI</b> = Yoni Haeroni &amp; Dani Ramdani • <b>AR</b> = Salesman selain Yoni, Dani &amp; Kantor • <b>Grosir</b> = Daftar Grosir.</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Nilai diambil dari kolom <b>Net Price</b> (dikurangi Retur <b>ZR01</b>). <b>CI</b> = Yoni Haeroni &amp; Dani Ramdani • <b>Grosir</b> = Daftar Grosir • <b>AR</b> = Semua selain CI, Grosir &amp; Antar Depo (ZF08).</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="omzetGrosirBtn" onclick="openGrosirModal()" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
@@ -5918,7 +5918,6 @@ function renderOmzetView() {
   let retAr = 0, retCi = 0, retGrosir = 0;
   const salesMap = new Map();
   const CI_SALESMEN = new Set(["YONI HAERONI", "DANI RAMDANI"]);
-  const EXCLUDE_AR_SALESMEN = new Set(["YONI HAERONI", "DANI RAMDANI", "KANTOR"]);
 
   for (const r of rows) {
     // [0:doc, 1:date, 2:line, 3:custNo, 4:custName, 5:matNo, 6:matDesc, 7:qty, 8:uom, 9:incTax, 10:salesman, 11:bt, 12:excTax, 13:disc, 14:netPrice, 15:salesOrg, 16:salesGroup]
@@ -5967,8 +5966,9 @@ function renderOmzetView() {
         signedVal = rawNet;
         ci += rawNet;
       }
-    } else if (salesUpper && !EXCLUDE_AR_SALESMEN.has(salesUpper)) {
-      // AR = salesman selain YONI HAERONI, DANI RAMDANI, KANTOR (tanpa kriteria ZF01/ZF07)
+    } else {
+      // AR = semua selain Antar Depo (ZF08), Grosir, dan CI (Yoni Haeroni & Dani Ramdani)
+      // termasuk customer KANTOR yang bukan Grosir agar tidak ada nilai yang terlewat
       seg = "AR";
       if (isRetur) {
         const absV = Math.abs(rawNet);
@@ -5979,8 +5979,6 @@ function renderOmzetView() {
         signedVal = rawNet;
         ar += rawNet;
       }
-    } else {
-      continue;
     }
 
     // Agregasi per Salesman Name (blank -> "Antar Depo/Cabang")
