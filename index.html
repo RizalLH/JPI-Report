@@ -14,6 +14,8 @@
   <title>Kartu Piutang, Stock &amp; Omzet — JPI</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     *, *::before, *::after { box-sizing: border-box; }
@@ -301,28 +303,43 @@
               </button>
             </div>
 
-            <!-- Export Excel Compact Download Icon + Dropdown Pilihan -->
+            <!-- Export Excel & PDF Compact Download Icon + Dropdown Pilihan -->
             <div id="ledgerExportWrap" class="relative">
-              <button id="ledgerExportBtn" type="button" onclick="toggleLedgerExportMenu()" title="Export Excel Kartu Piutang" aria-label="Export Excel"
+              <button id="ledgerExportBtn" type="button" onclick="toggleLedgerExportMenu()" title="Download Excel / PDF Kartu Piutang" aria-label="Download Excel / PDF"
                 class="p-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl shadow-sm transition flex items-center justify-center">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
                 </svg>
               </button>
-              <div id="ledgerExportMenu" class="hidden absolute right-0 mt-1.5 w-56 bg-white border border-slate-200 rounded-xl shadow-xl z-40 py-1 text-xs overflow-hidden">
+              <div id="ledgerExportMenu" class="hidden absolute right-0 mt-1.5 w-60 bg-white border border-slate-200 rounded-xl shadow-xl z-40 py-1 text-xs overflow-hidden">
                 <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">Export Excel (.xlsx)</div>
                 <button type="button" onclick="closeLedgerExportMenu(); exportExcel('summary')" class="w-full text-left px-3 py-2.5 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 font-semibold flex items-center gap-2.5 transition">
                   <span class="text-base leading-none">📊</span>
                   <div>
-                    <div>Export Ringkas</div>
+                    <div>Excel — Ringkas</div>
                     <div class="text-[10px] font-normal text-slate-400">1 baris per faktur</div>
                   </div>
                 </button>
                 <button type="button" onclick="closeLedgerExportMenu(); exportExcel('detail')" class="w-full text-left px-3 py-2.5 hover:bg-teal-50 text-slate-700 hover:text-teal-800 font-semibold flex items-center gap-2.5 transition border-t border-slate-100">
                   <span class="text-base leading-none">📋</span>
                   <div>
-                    <div>Export Detail Material</div>
-                    <div class="text-[10px] font-normal text-slate-400">Rincian item &amp; merged cell</div>
+                    <div>Excel — Detail Material</div>
+                    <div class="text-[10px] font-normal text-slate-400">18 kolom lengkap &amp; merged cell</div>
+                  </div>
+                </button>
+                <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-rose-500 bg-rose-50/50 border-y border-slate-100">Download PDF (Portrait A4)</div>
+                <button type="button" onclick="closeLedgerExportMenu(); exportLedgerPdf('summary')" class="w-full text-left px-3 py-2.5 hover:bg-rose-50 text-slate-700 hover:text-rose-800 font-semibold flex items-center gap-2.5 transition">
+                  <span class="text-base leading-none">📄</span>
+                  <div>
+                    <div>PDF — Ringkas (Portrait)</div>
+                    <div class="text-[10px] font-normal text-slate-400">Pas kiri-kanan, siap print A4</div>
+                  </div>
+                </button>
+                <button type="button" onclick="closeLedgerExportMenu(); exportLedgerPdf('detail')" class="w-full text-left px-3 py-2.5 hover:bg-rose-50 text-slate-700 hover:text-rose-800 font-semibold flex items-center gap-2.5 transition border-t border-slate-100">
+                  <span class="text-base leading-none">📑</span>
+                  <div>
+                    <div>PDF — Detail Material (Portrait)</div>
+                    <div class="text-[10px] font-normal text-slate-400">Merged per faktur, siap print A4</div>
                   </div>
                 </button>
               </div>
@@ -3557,28 +3574,22 @@ function renderLedgerTable() {
 
     thead.innerHTML = `
       <tr>
-        <th class="px-3 py-2.5 text-center">No</th>
-        <th class="px-3 py-2.5">Kode Cust</th>
-        <th class="px-3 py-2.5">Customer Name</th>
-        <th class="px-3 py-2.5">Salesman</th>
-        <th class="px-3 py-2.5">Billing Doc</th>
-        <th class="px-3 py-2.5">Billing Date</th>
-        <th class="px-3 py-2.5 text-center">Line</th>
-        <th class="px-3 py-2.5">Material No.</th>
-        <th class="px-3 py-2.5">Material Desc.</th>
-        <th class="px-3 py-2.5 text-right">Qty</th>
-        <th class="px-3 py-2.5">UoM</th>
-        <th class="px-3 py-2.5 text-right">Harga Sebelum Discount</th>
-        <th class="px-3 py-2.5 text-right">Discount</th>
-        <th class="px-3 py-2.5 text-right">Total Price Inc. Tax</th>
-        <th class="px-3 py-2.5 text-right">Pelunasan</th>
-        <th class="px-3 py-2.5 text-right">Sisa Faktur</th>
-        <th class="px-3 py-2.5 text-right">Saldo Berjalan</th>
-        <th class="px-3 py-2.5 text-center">Status</th>
+        <th class="px-2.5 py-2.5 text-center w-10">No</th>
+        <th class="px-2.5 py-2.5">Customer</th>
+        <th class="px-2.5 py-2.5">Faktur / Tgl</th>
+        <th class="px-2.5 py-2.5">Material</th>
+        <th class="px-2.5 py-2.5 text-right whitespace-nowrap">Qty</th>
+        <th class="px-2.5 py-2.5 text-right whitespace-nowrap">Sblm Disc</th>
+        <th class="px-2.5 py-2.5 text-right whitespace-nowrap">Discount</th>
+        <th class="px-2.5 py-2.5 text-right whitespace-nowrap">Total Inc. Tax</th>
+        <th class="px-2.5 py-2.5 text-right whitespace-nowrap">Pelunasan</th>
+        <th class="px-2.5 py-2.5 text-right whitespace-nowrap">Sisa Faktur</th>
+        <th class="px-2.5 py-2.5 text-right whitespace-nowrap">Saldo Berjalan</th>
+        <th class="px-2.5 py-2.5 text-center whitespace-nowrap">Status</th>
       </tr>
     `;
     if (pageGroups.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="18" class="px-4 py-10 text-center text-slate-400">Tidak ada data sesuai filter.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="12" class="px-4 py-10 text-center text-slate-400">Tidak ada data sesuai filter.</td></tr>`;
       document.getElementById("ledgerMobileCards").innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Tidak ada data sesuai filter.</div>`;
       return;
     }
@@ -3600,10 +3611,10 @@ function renderLedgerTable() {
         if (i === 0) {
           const rs = n > 1 ? ` rowspan="${n}"` : "";
           mergedCols = `
-            <td${rs} class="px-3 py-2 text-right text-emerald-700 font-semibold align-middle border-l border-slate-200 border-b-2 border-b-slate-200 bg-white">${fmtNum(Math.round(inv.totalBayar))}</td>
-            <td${rs} class="px-3 py-2 text-right font-bold align-middle border-l border-slate-100 border-b-2 border-b-slate-200 bg-white ${inv.sisa > 0 ? "text-slate-900" : "text-slate-400"}">${fmtNum(Math.round(inv.sisa))}</td>
-            <td${rs} class="px-3 py-2 text-right font-semibold text-indigo-700 align-middle border-l border-slate-100 border-b-2 border-b-slate-200 bg-indigo-50/30">${fmtNum(Math.round(inv.runningBalance))}</td>
-            <td${rs} class="px-3 py-2 text-center align-middle border-l border-slate-100 border-b-2 border-b-slate-200 bg-white">${statusBadgeHtml(inv.status)}</td>
+            <td${rs} class="px-2.5 py-2 text-right text-emerald-700 font-semibold align-middle border-l border-slate-200 border-b-2 border-b-slate-200 bg-white whitespace-nowrap">${fmtNum(Math.round(inv.totalBayar))}</td>
+            <td${rs} class="px-2.5 py-2 text-right font-bold align-middle border-l border-slate-100 border-b-2 border-b-slate-200 bg-white whitespace-nowrap ${inv.sisa > 0 ? "text-slate-900" : "text-slate-400"}">${fmtNum(Math.round(inv.sisa))}</td>
+            <td${rs} class="px-2.5 py-2 text-right font-semibold text-indigo-700 align-middle border-l border-slate-100 border-b-2 border-b-slate-200 bg-indigo-50/30 whitespace-nowrap">${fmtNum(Math.round(inv.runningBalance))}</td>
+            <td${rs} class="px-2.5 py-2 text-center align-middle border-l border-slate-100 border-b-2 border-b-slate-200 bg-white">${statusBadgeHtml(inv.status)}</td>
           `;
         }
 
@@ -3615,25 +3626,28 @@ function renderLedgerTable() {
 
         htmlParts.push(`
           <tr onclick="openDetailModal('${modalKey}')" class="${rowBg} cursor-pointer transition ${rowBorder}">
-            <td class="px-3 py-2 text-center ${isDisc ? "border-l-4 border-l-amber-400 text-amber-800 font-bold" : "text-slate-400"}">${grp.startNo + i}</td>
-            <td class="px-3 py-2 font-mono text-[11px] text-slate-500">${escHtml(inv.custNo)}</td>
-            <td class="px-3 py-2 font-semibold text-slate-900 max-w-[170px] truncate" title="${escHtml(inv.custName)}">${escHtml(inv.custName)}</td>
-            <td class="px-3 py-2 text-slate-600 max-w-[120px] truncate">${escHtml(inv.salesman)}</td>
-            <td class="px-3 py-2 font-mono font-semibold text-indigo-700 whitespace-nowrap">${escHtml(inv.doc)}</td>
-            <td class="px-3 py-2 whitespace-nowrap text-slate-600">${fmtDateID(inv.date)}</td>
-            <td class="px-3 py-2 text-center ${isDisc ? "text-amber-800 font-bold" : "text-slate-500"}">${escHtml(it.lineItem)}</td>
-            <td class="px-3 py-2 font-mono text-[11px] ${isDisc ? "text-amber-900 font-semibold" : "text-slate-500"}">${escHtml(it.matNo)}</td>
-            <td class="px-3 py-2 max-w-[260px]" title="${discTooltip}">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="truncate ${isDisc ? "text-amber-950 font-semibold" : "text-slate-800"}">${escHtml(it.matDesc)}</span>
-                ${isDisc ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-amber-200/90 text-amber-950 border border-amber-400 text-[9px] font-extrabold">🏷 DISCOUNT</span>` : ""}
-              </div>
+            <td class="px-2.5 py-2 text-center ${isDisc ? "border-l-4 border-l-amber-400 text-amber-800 font-bold" : "text-slate-400"}">${grp.startNo + i}</td>
+            <td class="px-2.5 py-2 max-w-[185px]" title="${escHtml(inv.custName)} (${escHtml(inv.custNo)}) — ${escHtml(inv.salesman)}">
+              <div class="font-semibold text-slate-900 truncate leading-snug">${escHtml(inv.custName)}</div>
+              <div class="text-[10px] text-slate-500 truncate mt-0.5"><span class="font-mono">${escHtml(inv.custNo)}</span> • ${escHtml(inv.salesman)}</div>
             </td>
-            <td class="px-3 py-2 text-right ${isDisc ? "text-amber-950 font-semibold" : ""}">${fmtNum(it.qty)}</td>
-            <td class="px-3 py-2 text-slate-500">${escHtml(it.uom)}</td>
-            <td class="px-3 py-2 text-right ${isDisc ? "text-amber-950 font-semibold" : "text-slate-600"}">${it.excTax ? fmtNum(Math.round(it.excTax)) : "-"}</td>
-            <td class="px-3 py-2 text-right ${it.discount ? "text-amber-700 font-medium" : "text-slate-400"}">${it.discount ? fmtNum(Math.round(it.discount)) : "-"}</td>
-            <td class="px-3 py-2 text-right font-medium ${isDisc ? "text-amber-950 font-bold" : ""}">${fmtNum(Math.round(it.amount))}</td>
+            <td class="px-2.5 py-2 whitespace-nowrap">
+              <div class="font-mono font-semibold text-indigo-700 leading-snug">${escHtml(inv.doc)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">${fmtDateID(inv.date)}</div>
+            </td>
+            <td class="px-2.5 py-2 max-w-[240px]" title="${discTooltip}">
+              <div class="flex items-center gap-1 min-w-0">
+                <span class="truncate leading-snug ${isDisc ? "text-amber-950 font-semibold" : "text-slate-800"}">${escHtml(it.matDesc)}</span>
+                ${isDisc ? `<span class="shrink-0 px-1.5 py-0.5 rounded bg-amber-200/90 text-amber-950 border border-amber-400 text-[9px] font-extrabold">🏷 DISC</span>` : ""}
+              </div>
+              <div class="text-[10px] font-mono mt-0.5 ${isDisc ? "text-amber-800" : "text-slate-400"}">${escHtml(it.matNo)}${it.lineItem && it.lineItem !== "-" ? ` • Ln ${escHtml(it.lineItem)}` : ""}</div>
+            </td>
+            <td class="px-2.5 py-2 text-right whitespace-nowrap ${isDisc ? "text-amber-950 font-semibold" : ""}">
+              <span class="font-semibold">${fmtNum(it.qty)}</span> <span class="text-[10px] text-slate-500">${escHtml(it.uom)}</span>
+            </td>
+            <td class="px-2.5 py-2 text-right whitespace-nowrap ${isDisc ? "text-amber-950 font-semibold" : "text-slate-600"}">${it.excTax ? fmtNum(Math.round(it.excTax)) : "-"}</td>
+            <td class="px-2.5 py-2 text-right whitespace-nowrap ${it.discount ? "text-amber-700 font-medium" : "text-slate-400"}">${it.discount ? fmtNum(Math.round(it.discount)) : "-"}</td>
+            <td class="px-2.5 py-2 text-right whitespace-nowrap font-medium ${isDisc ? "text-amber-950 font-bold" : ""}">${fmtNum(Math.round(it.amount))}</td>
             ${mergedCols}
           </tr>
         `);
@@ -5008,6 +5022,313 @@ function exportExcel(mode) {
 }
 
 // ============================================================================
+// 8B. EXPORT PDF DIRECT DOWNLOAD (PORTRAIT A4 — PAS KIRI-KANAN SIAP PRINT)
+// ============================================================================
+function exportLedgerPdf(mode) {
+  const isDetail = (mode === "detail");
+  const summaryList = STATE.filteredSummary || [];
+  if (summaryList.length === 0) {
+    showToast("Tidak ada data untuk di-export ke PDF.", "error");
+    return;
+  }
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    showToast("Library PDF belum termuat. Pastikan internet aktif lalu muat ulang halaman.", "error");
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  // A4 Portrait: lebar 210mm, tinggi 297mm, margin kiri & kanan tepat 8mm -> lebar konten 194mm
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pageW = 210;
+  const marginX = 8;
+  const usableW = pageW - marginX * 2; // 194mm
+
+  const branchCode = STATE.activeBranch || "";
+  const branchLabel = branchCode ? `${getSalesOrgLabel(branchCode)} (${branchCode})` : "PT Jumbo Power International";
+
+  let custLabel = "Semua Customer";
+  if (STATE.selectedCustomers.length > 0) {
+    const optByKey = new Map(STATE.customerOptions.map(o => [o.key, o]));
+    const names = STATE.selectedCustomers.map(k => (optByKey.get(k) ? optByKey.get(k).name : k));
+    custLabel = names.length <= 2 ? names.join(", ") : `${names.slice(0, 2).join(", ")} (+${names.length - 2} lainnya)`;
+  } else {
+    const qC = normStr(document.getElementById("fCustomer").value);
+    if (qC) custLabel = qC;
+  }
+  const salesLabel = document.getElementById("fSalesman").value || "Semua Salesman";
+  const cutOff = document.getElementById("fCutOff").value || "";
+  const printedAt = fmtDateTimeID(new Date().toISOString());
+
+  const totTagihan = summaryList.reduce((a, b) => a + (Number(b.totalTagihan) || 0), 0);
+  const totBayar = summaryList.reduce((a, b) => a + (Number(b.totalBayar) || 0), 0);
+  const totSisa = summaryList.reduce((a, b) => a + (Number(b.sisa) || 0), 0);
+  const openCnt = summaryList.filter(x => x.sisa > 0).length;
+  const rasio = totTagihan > 0 ? ((totBayar / totTagihan) * 100).toFixed(1) : "0.0";
+
+  // Header Banner (tepat 194mm sejajar kiri-kanan dengan tabel)
+  doc.setFillColor(79, 70, 229);
+  doc.roundedRect(marginX, 8, usableW, 14, 2, 2, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.text(
+    isDetail ? "KARTU PIUTANG CUSTOMER — DETAIL MATERIAL" : "KARTU PIUTANG CUSTOMER (RINGKAS PER FAKTUR)",
+    marginX + 3.5,
+    14
+  );
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.text(`Cabang: ${branchLabel}   |   Cut-Off Aging: ${fmtDateID(cutOff)}`, marginX + 3.5, 19.2);
+  doc.text(`Dicetak: ${printedAt}`, marginX + usableW - 3.5, 19.2, { align: "right" });
+
+  // Baris Info Filter
+  doc.setTextColor(51, 65, 85);
+  doc.setFontSize(7.2);
+  const filterInfo = `Customer: ${custLabel}   |   Salesman: ${salesLabel}`;
+  const filterLines = doc.splitTextToSize(filterInfo, usableW);
+  doc.text(filterLines, marginX, 26.2);
+  const afterFilterY = 26.2 + (filterLines.length * 3.2);
+
+  // 3 Kotak Ringkasan KPI (3 x 63mm + 2 x 2.5mm = tepat 194mm!)
+  const boxY = afterFilterY + 1;
+  const boxW = 63;
+  const boxGap = 2.5;
+  const boxH = 13.5;
+  const kpiBoxes = [
+    { label: "TOTAL TAGIHAN (DEBIT)", val: fmtRp(totTagihan), sub: `${fmtNum(summaryList.length)} faktur`, bg: [248, 250, 252], border: [203, 213, 225], txt: [15, 23, 42] },
+    { label: "PELUNASAN & TITIPAN (KREDIT)", val: fmtRp(totBayar), sub: `Rasio tertagih: ${rasio}%`, bg: [236, 253, 245], border: [167, 243, 208], txt: [5, 150, 105] },
+    { label: "SISA PIUTANG (SALDO)", val: fmtRp(totSisa), sub: `${fmtNum(openCnt)} faktur belum lunas`, bg: [238, 242, 255], border: [199, 210, 254], txt: [67, 56, 202] }
+  ];
+  kpiBoxes.forEach((b, idx) => {
+    const bx = marginX + idx * (boxW + boxGap);
+    doc.setFillColor(...b.bg);
+    doc.setDrawColor(...b.border);
+    doc.setLineWidth(0.25);
+    doc.roundedRect(bx, boxY, boxW, boxH, 1.5, 1.5, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6);
+    doc.setTextColor(100, 116, 139);
+    doc.text(b.label, bx + 2.5, boxY + 3.8);
+    doc.setFontSize(9);
+    doc.setTextColor(...b.txt);
+    doc.text(b.val, bx + 2.5, boxY + 8.5);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6);
+    doc.setTextColor(100, 116, 139);
+    doc.text(b.sub, bx + 2.5, boxY + 11.8);
+  });
+
+  const tableStartY = boxY + boxH + 3.5;
+  const numFmt = (v) => fmtNum(Math.round(Number(v) || 0));
+
+  if (!isDetail) {
+    // =========================================================================
+    // PDF RINGKAS PORTRAIT A4 — 9 Kolom, Total Lebar = 194mm tepat!
+    // (7 + 42 + 25 + 22 + 22 + 22 + 22 + 11 + 21 = 194mm)
+    // =========================================================================
+    const head = [["No", "Customer", "No. & Tgl Faktur", "Tagihan", "Pelunasan", "Sisa Piutang", "Saldo Berjalan", "Umur", "Status"]];
+    const body = summaryList.map((inv, idx) => [
+      String(idx + 1),
+      `${inv.custName}\n${inv.custNo} • ${inv.salesman}`,
+      `${inv.doc}${inv.isPreSap ? " (Pre)" : ""}\n${fmtDateID(inv.date)}`,
+      numFmt(inv.totalTagihan),
+      numFmt(inv.totalBayar),
+      numFmt(inv.sisa),
+      numFmt(inv.runningBalance),
+      inv.umur > 0 ? `${inv.umur} hr` : "-",
+      inv.status
+    ]);
+    const foot = [[
+      { content: "TOTAL", colSpan: 3, styles: { halign: "left" } },
+      numFmt(totTagihan),
+      numFmt(totBayar),
+      numFmt(totSisa),
+      "",
+      "",
+      `${fmtNum(summaryList.length)} fkt`
+    ]];
+
+    doc.autoTable({
+      startY: tableStartY,
+      head,
+      body,
+      foot,
+      margin: { left: marginX, right: marginX, top: 10, bottom: 12 },
+      tableWidth: usableW,
+      theme: "grid",
+      styles: {
+        font: "helvetica",
+        fontSize: 6.7,
+        cellPadding: { top: 1.4, right: 1.2, bottom: 1.4, left: 1.2 },
+        lineColor: [226, 232, 240],
+        lineWidth: 0.15,
+        textColor: [30, 41, 59],
+        overflow: "linebreak",
+        valign: "middle"
+      },
+      headStyles: {
+        fillColor: [30, 41, 59],
+        textColor: [255, 255, 255],
+        fontStyle: "bold",
+        fontSize: 6.7,
+        halign: "center"
+      },
+      footStyles: {
+        fillColor: [241, 245, 249],
+        textColor: [15, 23, 42],
+        fontStyle: "bold",
+        fontSize: 6.8,
+        halign: "right"
+      },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      columnStyles: {
+        0: { cellWidth: 7, halign: "center" },
+        1: { cellWidth: 42, halign: "left" },
+        2: { cellWidth: 25, halign: "left" },
+        3: { cellWidth: 22, halign: "right" },
+        4: { cellWidth: 22, halign: "right", textColor: [5, 150, 105] },
+        5: { cellWidth: 22, halign: "right", fontStyle: "bold" },
+        6: { cellWidth: 22, halign: "right", textColor: [67, 56, 202] },
+        7: { cellWidth: 11, halign: "center" },
+        8: { cellWidth: 21, halign: "center", fontStyle: "bold", fontSize: 6 }
+      },
+      didParseCell: (data) => {
+        if (data.section === "body" && data.column.index === 8) {
+          const v = String(data.cell.raw || "");
+          if (v === "LUNAS") data.cell.styles.textColor = [5, 150, 105];
+          else if (v === "BELUM BAYAR") data.cell.styles.textColor = [225, 29, 72];
+          else if (v === "TITIP / SEBAGIAN") data.cell.styles.textColor = [180, 83, 9];
+          else if (v === "LEBIH BAYAR") data.cell.styles.textColor = [2, 132, 199];
+        }
+      }
+    });
+  } else {
+    // =========================================================================
+    // PDF DETAIL MATERIAL PORTRAIT A4 — 11 Kolom Merged, Total Lebar = 194mm tepat!
+    // (6 + 26 + 19 + 31 + 11 + 19 + 17 + 17 + 17 + 17 + 14 = 194mm)
+    // =========================================================================
+    const head = [[
+      "No", "Customer", "Faktur / Tgl", "Material", "Qty",
+      "Sblm Disc / Disc", "Inc. Tax", "Pelunasan", "Sisa", "Saldo", "Status"
+    ]];
+    const body = [];
+    let rowNo = 0;
+    for (const inv of summaryList) {
+      const items = inv.items || [];
+      const n = items.length;
+      for (let i = 0; i < n; i++) {
+        rowNo++;
+        const it = items[i];
+        const isDisc = Boolean(it.isDiscountMaterial);
+        const itemFill = isDisc ? { fillColor: [254, 243, 199] } : {};
+        const discText = `${it.excTax ? numFmt(it.excTax) : "-"}\n${it.discount ? "Disc: " + numFmt(it.discount) : "-"}`;
+        const matText = `${it.matDesc}${isDisc ? " [DISC]" : ""}\n${it.matNo}${it.lineItem && it.lineItem !== "-" ? " • Ln " + it.lineItem : ""}`;
+        const row = [
+          { content: String(rowNo), styles: Object.assign({ halign: "center" }, itemFill) },
+          { content: `${inv.custName}\n${inv.custNo} • ${inv.salesman}`, styles: Object.assign({ halign: "left" }, itemFill) },
+          { content: `${inv.doc}\n${fmtDateID(inv.date)}`, styles: Object.assign({ halign: "left" }, itemFill) },
+          { content: matText, styles: Object.assign({ halign: "left" }, itemFill) },
+          { content: `${fmtNum(it.qty)} ${it.uom}`, styles: Object.assign({ halign: "right" }, itemFill) },
+          { content: discText, styles: Object.assign({ halign: "right" }, itemFill) },
+          { content: numFmt(it.amount), styles: Object.assign({ halign: "right", fontStyle: isDisc ? "bold" : "normal" }, itemFill) }
+        ];
+        if (i === 0) {
+          const stColor = inv.status === "LUNAS" ? [5, 150, 105]
+            : inv.status === "BELUM BAYAR" ? [225, 29, 72]
+            : inv.status === "TITIP / SEBAGIAN" ? [180, 83, 9]
+            : [2, 132, 199];
+          row.push(
+            { content: numFmt(inv.totalBayar), rowSpan: n, styles: { valign: "middle", halign: "right", textColor: [5, 150, 105], fillColor: [255, 255, 255] } },
+            { content: numFmt(inv.sisa), rowSpan: n, styles: { valign: "middle", halign: "right", fontStyle: "bold", fillColor: [255, 255, 255] } },
+            { content: numFmt(inv.runningBalance), rowSpan: n, styles: { valign: "middle", halign: "right", textColor: [67, 56, 202], fillColor: [238, 242, 255] } },
+            { content: inv.status, rowSpan: n, styles: { valign: "middle", halign: "center", fontStyle: "bold", fontSize: 5.5, textColor: stColor, fillColor: [255, 255, 255] } }
+          );
+        }
+        body.push(row);
+      }
+    }
+    const foot = [[
+      { content: `TOTAL (${fmtNum(summaryList.length)} FAKTUR • ${fmtNum(rowNo)} ITEM)`, colSpan: 6, styles: { halign: "left" } },
+      numFmt(totTagihan),
+      numFmt(totBayar),
+      numFmt(totSisa),
+      "",
+      ""
+    ]];
+
+    doc.autoTable({
+      startY: tableStartY,
+      head,
+      body,
+      foot,
+      margin: { left: marginX, right: marginX, top: 10, bottom: 12 },
+      tableWidth: usableW,
+      theme: "grid",
+      styles: {
+        font: "helvetica",
+        fontSize: 6.1,
+        cellPadding: { top: 1.1, right: 0.9, bottom: 1.1, left: 0.9 },
+        lineColor: [226, 232, 240],
+        lineWidth: 0.15,
+        textColor: [30, 41, 59],
+        overflow: "linebreak",
+        valign: "middle"
+      },
+      headStyles: {
+        fillColor: [30, 41, 59],
+        textColor: [255, 255, 255],
+        fontStyle: "bold",
+        fontSize: 6.1,
+        halign: "center"
+      },
+      footStyles: {
+        fillColor: [241, 245, 249],
+        textColor: [15, 23, 42],
+        fontStyle: "bold",
+        fontSize: 6.3,
+        halign: "right"
+      },
+      columnStyles: {
+        0: { cellWidth: 6, halign: "center" },
+        1: { cellWidth: 26, halign: "left" },
+        2: { cellWidth: 19, halign: "left" },
+        3: { cellWidth: 31, halign: "left" },
+        4: { cellWidth: 11, halign: "right" },
+        5: { cellWidth: 19, halign: "right" },
+        6: { cellWidth: 17, halign: "right" },
+        7: { cellWidth: 17, halign: "right" },
+        8: { cellWidth: 17, halign: "right" },
+        9: { cellWidth: 17, halign: "right" },
+        10: { cellWidth: 14, halign: "center" }
+      }
+    });
+  }
+
+  // Footer nomor halaman di setiap halaman A4 Portrait (sejajar kiri-kanan 8mm)
+  const totalPages = doc.internal.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.2);
+    doc.line(marginX, 287.5, pageW - marginX, 287.5);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`${branchLabel} • Kartu Piutang (${isDetail ? "Detail Material" : "Ringkas"}) • Portrait A4`, marginX, 291.2);
+    doc.text(`Halaman ${p} dari ${totalPages}`, pageW - marginX, 291.2, { align: "right" });
+  }
+
+  const safeCust = custLabel.replace(/[^a-zA-Z0-9 _-]/g, "").slice(0, 28).trim().replace(/\s+/g, "_");
+  const stamp = new Date().toISOString().slice(0, 10);
+  const outName = isDetail
+    ? `KARTU_PIUTANG_DETAIL_${safeCust}_${stamp}_A4.pdf`
+    : `KARTU_PIUTANG_RINGKAS_${safeCust}_${stamp}_A4.pdf`;
+
+  doc.save(outName);
+  showToast("Berhasil download PDF Portrait A4: " + outName, "success");
+}
+
+// ============================================================================
 // 9. KARTU STOCK ENGINE (CONVERSION, FILTER, TABLE, MODAL & EXCEL EXPORT)
 // ============================================================================
 function buildMasterMap(masterRows) {
@@ -5774,6 +6095,7 @@ function exportStockExcel() {
   XLSX.writeFile(wb, outName);
   showToast("Berhasil export: " + outName, "success");
 }
+
 
 // ============================================================================
 // 10. OMZET ENGINE (DAILY MONITORING PENCAPAIAN, GROSIR & OMZET PER SALESMAN)
@@ -6635,6 +6957,7 @@ function exportOmzetExcel() {
   XLSX.writeFile(wb, outName);
   showToast("Berhasil export: " + outName, "success");
 }
+
 
 // ============================================================================
 // 11. TAB NAVIGATION & MOBILE RESTRICTION
