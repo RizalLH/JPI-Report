@@ -803,7 +803,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-sm sm:text-base font-bold text-slate-900">Monitoring Omzet &amp; Pencapaian (Net Price)</h2>
-            <p class="text-[11px] text-slate-500 mt-0.5">Nilai diambil dari kolom <b>Net Price</b> Report Billing (dikurangi Retur <b>ZR01</b> sesuai Sales Group &amp; Daftar Grosir).</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Nilai diambil dari kolom <b>Net Price</b> (dikurangi Retur <b>ZR01</b>). <b>CI</b> = Yoni Haeroni &amp; Dani Ramdani • <b>AR</b> = Salesman selain Yoni, Dani &amp; Kantor • <b>Grosir</b> = Daftar Grosir.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="omzetGrosirBtn" onclick="openGrosirModal()" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5">
@@ -882,7 +882,7 @@
           <div class="min-w-0 bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] sm:text-xs font-bold text-indigo-700 uppercase tracking-wide truncate">AR (ZF07)</span>
+                <span class="text-[11px] sm:text-xs font-bold text-indigo-700 uppercase tracking-wide truncate">AR</span>
                 <span id="kpiOmzetArPct" class="text-[10px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 shrink-0">0%</span>
               </div>
               <div id="kpiOmzetAR" class="text-sm sm:text-xl lg:text-2xl font-extrabold text-slate-900 mt-1.5 tabular-nums break-words">Rp 0</div>
@@ -893,7 +893,7 @@
           <div class="min-w-0 bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] sm:text-xs font-bold text-emerald-700 uppercase tracking-wide truncate">CI (ZF01)</span>
+                <span class="text-[11px] sm:text-xs font-bold text-emerald-700 uppercase tracking-wide truncate">CI</span>
                 <span id="kpiOmzetCiPct" class="text-[10px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 shrink-0">0%</span>
               </div>
               <div id="kpiOmzetCI" class="text-sm sm:text-xl lg:text-2xl font-extrabold text-slate-900 mt-1.5 tabular-nums break-words">Rp 0</div>
@@ -5917,6 +5917,8 @@ function renderOmzetView() {
   let ar = 0, ci = 0, grosir = 0, antarDepo = 0;
   let retAr = 0, retCi = 0, retGrosir = 0;
   const salesMap = new Map();
+  const CI_SALESMEN = new Set(["YONI HAERONI", "DANI RAMDANI"]);
+  const EXCLUDE_AR_SALESMEN = new Set(["YONI HAERONI", "DANI RAMDANI", "KANTOR"]);
 
   for (const r of rows) {
     // [0:doc, 1:date, 2:line, 3:custNo, 4:custName, 5:matNo, 6:matDesc, 7:qty, 8:uom, 9:incTax, 10:salesman, 11:bt, 12:excTax, 13:disc, 14:netPrice, 15:salesOrg, 16:salesGroup]
@@ -5929,49 +5931,54 @@ function renderOmzetView() {
     const custNo = normStr(r[3]);
     const custName = normStr(r[4]);
     const bt = normStr(r[11]).toUpperCase();
-    const sg = normStr(r[16]).toUpperCase();
     const rawNet = (r.length >= 15) ? (Number(r[14]) || 0) : (Number(r[12]) || Number(r[9]) || 0);
     const grosirHit = isGrosirCustomer(custNo, custName);
-    const salesName = normStr(r[10]) || "Antar Depo/Cabang";
+    const salesRaw = normStr(r[10]);
+    const salesUpper = salesRaw.toUpperCase();
+    const salesName = salesRaw || "Antar Depo/Cabang";
 
     let seg = "";
     let signedVal = 0;
-    let isRetur = false;
+    const isRetur = (bt === "ZR01");
 
-    if (bt === "ZR01") {
-      isRetur = true;
-      const absV = Math.abs(rawNet);
-      signedVal = -absV;
-      if (grosirHit) {
-        seg = "GROSIR";
-        grosir -= absV;
-        retGrosir += absV;
-      } else if (sg === "SG.C&I") {
-        seg = "CI";
-        ci -= absV;
-        retCi += absV;
-      } else {
-        // SG.A, SG. B, SG. D, SG.Office -> AR
-        seg = "AR";
-        ar -= absV;
-        retAr += absV;
-      }
-    } else if (bt === "ZF08") {
+    if (bt === "ZF08") {
       seg = "ANTAR_DEPO";
       signedVal = rawNet;
       antarDepo += rawNet;
-    } else if (grosirHit && (bt === "ZF07" || bt === "ZF01" || !bt)) {
+    } else if (grosirHit) {
       seg = "GROSIR";
-      signedVal = rawNet;
-      grosir += rawNet;
-    } else if (bt === "ZF01") {
+      if (isRetur) {
+        const absV = Math.abs(rawNet);
+        signedVal = -absV;
+        grosir -= absV;
+        retGrosir += absV;
+      } else {
+        signedVal = rawNet;
+        grosir += rawNet;
+      }
+    } else if (CI_SALESMEN.has(salesUpper)) {
       seg = "CI";
-      signedVal = rawNet;
-      ci += rawNet;
-    } else if (bt === "ZF07") {
+      if (isRetur) {
+        const absV = Math.abs(rawNet);
+        signedVal = -absV;
+        ci -= absV;
+        retCi += absV;
+      } else {
+        signedVal = rawNet;
+        ci += rawNet;
+      }
+    } else if (salesUpper && !EXCLUDE_AR_SALESMEN.has(salesUpper)) {
+      // AR = salesman selain YONI HAERONI, DANI RAMDANI, KANTOR (tanpa kriteria ZF01/ZF07)
       seg = "AR";
-      signedVal = rawNet;
-      ar += rawNet;
+      if (isRetur) {
+        const absV = Math.abs(rawNet);
+        signedVal = -absV;
+        ar -= absV;
+        retAr += absV;
+      } else {
+        signedVal = rawNet;
+        ar += rawNet;
+      }
     } else {
       continue;
     }
