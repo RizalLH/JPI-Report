@@ -2030,7 +2030,7 @@ function hasBranchAccess(code) {
   return auth.role === "super" || auth.allowed.includes(code);
 }
 
-const ANTAR_DEPO_CUST_NOS = new Set(["1040", "1041", "1042", "1043"]);
+const ANTAR_DEPO_CUST_NOS = new Set(["1040", "1041", "1042", "1043", "1301", "1302"]);
 
 function isSuperAdminUser() {
   return getBranchAuth().role === "super";
@@ -3853,7 +3853,7 @@ function openDetailModal(key) {
   const inv = STATE.filteredSummary.find(x => x.doc === docNo && Boolean(x.isPreSap) === isPre);
   if (!inv) return;
   if (shouldHideAntarDepoDetail(inv.custNo)) {
-    showToast("🔒 Detail transaksi customer Antar Depo (1040–1043) hanya dapat dilihat dengan password Super Admin.", "error");
+    showToast("🔒 Detail transaksi customer Antar Depo (1040–1043, 1301, 1302) hanya dapat dilihat dengan password Super Admin.", "error");
     return;
   }
 
@@ -5024,7 +5024,7 @@ function exportExcel(mode) {
     [`Filter Customer: ${custLabel}`, "", "", `Cut-Off Aging: ${fmtDateID(cutOff)}`, "", "", `Diekspor: ${fmtDateTimeID(new Date().toISOString())}`],
     [],
     ["TOTAL TAGIHAN (DEBIT)", Math.round(totTagihan), "", "TOTAL PELUNASAN (KREDIT)", Math.round(totBayar), "", "TOTAL SISA PIUTANG", Math.round(totSisa)],
-    STATE.hiddenAntarDepoCount > 0 ? [`Catatan: ${STATE.hiddenAntarDepoCount} faktur customer Antar Depo (1040-1043) disembunyikan detailnya (tetap termasuk dalam Total di atas).`] : []
+    STATE.hiddenAntarDepoCount > 0 ? [`Catatan: ${STATE.hiddenAntarDepoCount} faktur customer Antar Depo (1040-1043, 1301, 1302) disembunyikan detailnya (tetap termasuk dalam Total di atas).`] : []
   ];
 
   const merges = [];
@@ -6697,7 +6697,7 @@ function openOmzetSalesModal(salesName, initialFilter) {
       agingArr.every(x => isAntarDepoCustNo(x.custNo))
     );
     if (onlyAntarDepo) {
-      showToast("🔒 Detail transaksi customer Antar Depo (1040–1043) hanya dapat dilihat dengan password Super Admin.", "error");
+      showToast("🔒 Detail transaksi customer Antar Depo (1040–1043, 1301, 1302) hanya dapat dilihat dengan password Super Admin.", "error");
       return;
     }
   }
@@ -6918,7 +6918,7 @@ function renderOmzetSalesModalContent() {
     </div>
     <div>
       <h4 class="font-bold text-slate-800 mb-2">${escHtml(tableHeading)}</h4>
-      ${hiddenModalAdCount > 0 ? `<div class="mb-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-medium">🔒 ${fmtNum(hiddenModalAdCount)} customer Antar Depo (1040–1043) disembunyikan dari rincian detail (tetap termasuk dalam total di atas). Gunakan akses Super Admin untuk melihat rinciannya.</div>` : ""}
+      ${hiddenModalAdCount > 0 ? `<div class="mb-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-medium">🔒 ${fmtNum(hiddenModalAdCount)} customer Antar Depo (1040–1043, 1301, 1302) disembunyikan dari rincian detail (tetap termasuk dalam total di atas). Gunakan akses Super Admin untuk melihat rinciannya.</div>` : ""}
       <div class="overflow-x-auto rounded-xl border border-slate-200">
         <table class="w-full text-left border-collapse tabular-nums">
           <thead class="bg-slate-100 text-slate-600 text-[11px]">${tableHeadHtml}</thead>
