@@ -1793,6 +1793,9 @@ const STATE = {
   detailRows: [],    // Computed detail per material line
   filteredSummary: [],
   filteredDetail: [],
+  visibleSummary: [],
+  visibleDetail: [],
+  hiddenAntarDepoCount: 0,
   customerOptions: [], // Sorted list of { key, label, name, nameLower, custNo, hasNo } for multi-select dropdown
   materialOptions: [], // Sorted list of { key, label, desc, matNo } for multi-select dropdown
   selectedCustomers: [], // Multi-select customer keys for Kartu Piutang
@@ -2025,6 +2028,21 @@ function hasBranchAccess(code) {
   if (!SALES_ORG_MAP[code]) return false;
   const auth = getBranchAuth();
   return auth.role === "super" || auth.allowed.includes(code);
+}
+
+const ANTAR_DEPO_CUST_NOS = new Set(["1040", "1041", "1042", "1043"]);
+
+function isSuperAdminUser() {
+  return getBranchAuth().role === "super";
+}
+
+function isAntarDepoCustNo(custNo) {
+  const clean = normStr(custNo).replace(/^0+/, "");
+  return ANTAR_DEPO_CUST_NOS.has(clean);
+}
+
+function shouldHideAntarDepoDetail(custNo) {
+  return !isSuperAdminUser() && isAntarDepoCustNo(custNo);
 }
 
 function grantBranchAccess(code, role) {
@@ -2817,6 +2835,7 @@ function populateFilterDropdowns() {
   const matByKey = new Map();
   const salesSet = new Set();
   for (const inv of STATE.invoices) {
+    if (shouldHideAntarDepoDetail(inv.custNo)) continue;
     if (inv.custName) {
       const hasNo = Boolean(inv.custNo && inv.custNo !== "-");
       const key = `${inv.custName.toLowerCase()}|${hasNo ? inv.custNo : ""}`;
@@ -3248,11 +3267,16 @@ function applyFilters() {
   }
   const selMatSet = selMatKeys.length > 0 ? new Set(selMatKeys) : null;
 
+  const hasDetailProbeFilter = Boolean(
+    selCustKeys.length > 0 || qCust || selMatSet || qMat || qSales || qSearch || onlyDiscount
+  );
   const filtered = [];
   let runningCustKey = null;
   let runningBal = 0;
 
   for (const inv of STATE.invoices) {
+    const hideAd = shouldHideAntarDepoDetail(inv.custNo);
+    if (hideAd && hasDetailProbeFilter) continue;
     if (!incPreSap && inv.isPreSap) continue;
     if (onlyDiscount && !(inv.discountMaterialCount > 0)) continue;
     if (selCustKeys.length > 0) {
@@ -3305,15 +3329,33 @@ function applyFilters() {
     filtered.push({ ...inv, runningBalance: runningBal });
   }
 
-  // Build detail material flat list (group info attached for merged display & Excel export)
+  // Pisahkan daftar tampilan detail untuk non-Super Admin (customer Antar Depo 1040-1043 disembunyikan detailnya,
+  // namun tetap berada di STATE.filteredSummary agar total KPI, Status & Aging keseluruhan tetap terbaca utuh)
+  const visibleSummary = filtered.filter(inv => !shouldHideAntarDepoDetail(inv.custNo));
+  const hiddenAntarDepoCount = filtered.length - visibleSummary.length;
+
+  // Build detail material flat list (hanya dari visibleSummary untuk tabel & export detail)
   const details = [];
   for (const inv of filtered) {
     const n = inv.items.length;
     for (let i = 0; i < n; i++) {
-      const it = inv.items[i];
       details.push({
         inv,
-        item: it,
+        item: inv.items[i],
+        lineIndex: i,
+        groupSpan: n,
+        isFirst: i === 0,
+        isLast: i === n - 1
+      });
+    }
+  }
+  const visibleDetails = [];
+  for (const inv of visibleSummary) {
+    const n = inv.items.length;
+    for (let i = 0; i < n; i++) {
+      visibleDetails.push({
+        inv,
+        item: inv.items[i],
         lineIndex: i,
         groupSpan: n,
         isFirst: i === 0,
@@ -3324,6 +3366,9 @@ function applyFilters() {
 
   STATE.filteredSummary = filtered;
   STATE.filteredDetail = details;
+  STATE.visibleSummary = visibleSummary;
+  STATE.visibleDetail = visibleDetails;
+  STATE.hiddenAntarDepoCount = hiddenAntarDepoCount;
   STATE.page = 1;
 
   // Badge count
@@ -3517,8 +3562,12 @@ function renderLedgerTable() {
     ? "Daftar Kartu Piutang (Detail Material — Merged Per Billing)"
     : "Daftar Kartu Piutang (Ringkas Per Faktur)";
 
+  const adHideNote = STATE.hiddenAntarDepoCount > 0
+    ? ` • 🔒 ${fmtNum(STATE.hiddenAntarDepoCount)} faktur Antar Depo disembunyikan (masuk total)`
+    : "";
+
   if (!isDetail) {
-    const rows = STATE.filteredSummary;
+    const rows = STATE.visibleSummary;
     const total = rows.length;
     const totalPages = Math.max(1, Math.ceil(total / STATE.pageSize));
     if (STATE.page > totalPages) STATE.page = totalPages;
@@ -3527,8 +3576,8 @@ function renderLedgerTable() {
     const pageRows = rows.slice(start, end);
 
     document.getElementById("paginationInfo").textContent = total === 0
-      ? "0 baris"
-      : `Menampilkan ${fmtNum(start + 1)}–${fmtNum(end)} dari ${fmtNum(total)} faktur`;
+      ? ("0 baris" + adHideNote)
+      : `Menampilkan ${fmtNum(start + 1)}–${fmtNum(end)} dari ${fmtNum(total)} faktur${adHideNote}`;
     document.getElementById("pageIndicator").textContent = `${STATE.page} / ${totalPages}`;
 
     thead.innerHTML = `
@@ -3622,8 +3671,8 @@ function renderLedgerTable() {
       `;
     }).join("");
   } else {
-    const pages = buildDetailPages(STATE.filteredSummary, STATE.pageSize);
-    const totalLines = STATE.filteredDetail.length;
+    const pages = buildDetailPages(STATE.visibleSummary, STATE.pageSize);
+    const totalLines = STATE.visibleDetail.length;
     const totalPages = Math.max(1, pages.length);
     if (STATE.page > totalPages) STATE.page = totalPages;
     const pageGroups = pages[STATE.page - 1] || [];
@@ -3632,8 +3681,8 @@ function renderLedgerTable() {
     const lastNo = lastGroup ? (lastGroup.startNo + lastGroup.inv.items.length - 1) : 0;
 
     document.getElementById("paginationInfo").textContent = totalLines === 0
-      ? "0 baris"
-      : `Menampilkan ${fmtNum(firstNo)}–${fmtNum(lastNo)} dari ${fmtNum(totalLines)} baris material`;
+      ? ("0 baris" + adHideNote)
+      : `Menampilkan ${fmtNum(firstNo)}–${fmtNum(lastNo)} dari ${fmtNum(totalLines)} baris material${adHideNote}`;
     document.getElementById("pageIndicator").textContent = `${STATE.page} / ${totalPages}`;
 
     thead.innerHTML = `
@@ -3792,8 +3841,8 @@ function changePageSize() {
 function prevPage() { if (STATE.page > 1) { STATE.page--; renderLedgerTable(); } }
 function nextPage() {
   const totalPages = STATE.ledgerMode === "detail"
-    ? Math.max(1, buildDetailPages(STATE.filteredSummary, STATE.pageSize).length)
-    : Math.max(1, Math.ceil(STATE.filteredSummary.length / STATE.pageSize));
+    ? Math.max(1, buildDetailPages(STATE.visibleSummary, STATE.pageSize).length)
+    : Math.max(1, Math.ceil(STATE.visibleSummary.length / STATE.pageSize));
   if (STATE.page < totalPages) { STATE.page++; renderLedgerTable(); }
 }
 
@@ -3803,6 +3852,10 @@ function openDetailModal(key) {
   const docNo = isPre ? key.slice(7) : key;
   const inv = STATE.filteredSummary.find(x => x.doc === docNo && Boolean(x.isPreSap) === isPre);
   if (!inv) return;
+  if (shouldHideAntarDepoDetail(inv.custNo)) {
+    showToast("🔒 Detail transaksi customer Antar Depo (1040–1043) hanya dapat dilihat dengan password Super Admin.", "error");
+    return;
+  }
 
   document.getElementById("modalDocTitle").textContent = `Faktur ${inv.doc} — ${inv.custName}`;
   const dueStr = inv.dueDate ? ` • Jatuh Tempo: ${fmtDateID(inv.dueDate)}` : "";
@@ -4942,9 +4995,10 @@ async function commitUpload() {
 // ============================================================================
 function exportExcel(mode) {
   const isDetail = (mode === "detail");
-  const list = isDetail ? STATE.filteredDetail : STATE.filteredSummary;
+  const visibleSum = STATE.visibleSummary || [];
+  const list = isDetail ? (STATE.visibleDetail || []) : visibleSum;
   if (!list || list.length === 0) {
-    showToast("Tidak ada data untuk di-export.", "error");
+    showToast("Tidak ada data detail untuk di-export.", "error");
     return;
   }
 
@@ -4970,7 +5024,7 @@ function exportExcel(mode) {
     [`Filter Customer: ${custLabel}`, "", "", `Cut-Off Aging: ${fmtDateID(cutOff)}`, "", "", `Diekspor: ${fmtDateTimeID(new Date().toISOString())}`],
     [],
     ["TOTAL TAGIHAN (DEBIT)", Math.round(totTagihan), "", "TOTAL PELUNASAN (KREDIT)", Math.round(totBayar), "", "TOTAL SISA PIUTANG", Math.round(totSisa)],
-    []
+    STATE.hiddenAntarDepoCount > 0 ? [`Catatan: ${STATE.hiddenAntarDepoCount} faktur customer Antar Depo (1040-1043) disembunyikan detailnya (tetap termasuk dalam Total di atas).`] : []
   ];
 
   const merges = [];
@@ -4983,7 +5037,7 @@ function exportExcel(mode) {
       "Tgl Bayar Terakhir", "No. Bukti Bayar / Keterangan", "Umur Piutang (Hari)",
       "Kategori Aging", "Status Piutang"
     ]);
-    STATE.filteredSummary.forEach((inv, i) => {
+    visibleSum.forEach((inv, i) => {
       aoa.push([
         i + 1, inv.custNo, inv.custName, inv.salesman, inv.doc,
         fmtDateID(inv.date), inv.source, inv.payCount, Math.round(inv.totalTagihan),
@@ -5006,7 +5060,7 @@ function exportExcel(mode) {
     // Merge kolom invoice-level (Pelunasan, Sisa Faktur, Saldo Berjalan, Tgl Bayar, Umur, Aging, Status) jika 1 Billing punya >1 line
     const MERGE_COLS = [15, 16, 17, 18, 19, 20, 21];
 
-    for (const inv of STATE.filteredSummary) {
+    for (const inv of visibleSum) {
       const startRow = aoa.length;
       const n = inv.items.length;
       for (let i = 0; i < n; i++) {
@@ -5090,9 +5144,10 @@ function exportExcel(mode) {
 // ============================================================================
 function exportLedgerPdf(mode) {
   const isDetail = (mode === "detail");
-  const summaryList = STATE.filteredSummary || [];
-  if (summaryList.length === 0) {
-    showToast("Tidak ada data untuk di-export ke PDF.", "error");
+  const allSummaryList = STATE.filteredSummary || [];
+  const summaryList = STATE.visibleSummary || [];
+  if (allSummaryList.length === 0 || summaryList.length === 0) {
+    showToast("Tidak ada data detail untuk di-export ke PDF.", "error");
     return;
   }
   if (!window.jspdf || !window.jspdf.jsPDF) {
@@ -5123,10 +5178,10 @@ function exportLedgerPdf(mode) {
   const cutOff = document.getElementById("fCutOff").value || "";
   const printedAt = fmtDateTimeID(new Date().toISOString());
 
-  const totTagihan = summaryList.reduce((a, b) => a + (Number(b.totalTagihan) || 0), 0);
-  const totBayar = summaryList.reduce((a, b) => a + (Number(b.totalBayar) || 0), 0);
-  const totSisa = summaryList.reduce((a, b) => a + (Number(b.sisa) || 0), 0);
-  const openCnt = summaryList.filter(x => x.sisa > 0).length;
+  const totTagihan = allSummaryList.reduce((a, b) => a + (Number(b.totalTagihan) || 0), 0);
+  const totBayar = allSummaryList.reduce((a, b) => a + (Number(b.totalBayar) || 0), 0);
+  const totSisa = allSummaryList.reduce((a, b) => a + (Number(b.sisa) || 0), 0);
+  const openCnt = allSummaryList.filter(x => x.sisa > 0).length;
   const rasio = totTagihan > 0 ? ((totBayar / totTagihan) * 100).toFixed(1) : "0.0";
 
   // Header Banner (tepat 194mm sejajar kiri-kanan dengan tabel)
@@ -5148,7 +5203,8 @@ function exportLedgerPdf(mode) {
   // Baris Info Filter
   doc.setTextColor(51, 65, 85);
   doc.setFontSize(7.2);
-  const filterInfo = `Customer: ${custLabel}   |   Salesman: ${salesLabel}`;
+  const adPdfNote = STATE.hiddenAntarDepoCount > 0 ? `   |   *Detail Antar Depo (${STATE.hiddenAntarDepoCount} fkt) disembunyikan (masuk Total KPI)` : "";
+  const filterInfo = `Customer: ${custLabel}   |   Salesman: ${salesLabel}${adPdfNote}`;
   const filterLines = doc.splitTextToSize(filterInfo, usableW);
   doc.text(filterLines, marginX, 26.2);
   const afterFilterY = 26.2 + (filterLines.length * 3.2);
@@ -5159,7 +5215,7 @@ function exportLedgerPdf(mode) {
   const boxGap = 2.5;
   const boxH = 13.5;
   const kpiBoxes = [
-    { label: "TOTAL TAGIHAN (DEBIT)", val: fmtRp(totTagihan), sub: `${fmtNum(summaryList.length)} faktur`, bg: [248, 250, 252], border: [203, 213, 225], txt: [15, 23, 42] },
+    { label: "TOTAL TAGIHAN (DEBIT)", val: fmtRp(totTagihan), sub: `${fmtNum(allSummaryList.length)} faktur`, bg: [248, 250, 252], border: [203, 213, 225], txt: [15, 23, 42] },
     { label: "PELUNASAN & TITIPAN (KREDIT)", val: fmtRp(totBayar), sub: `Rasio tertagih: ${rasio}%`, bg: [236, 253, 245], border: [167, 243, 208], txt: [5, 150, 105] },
     { label: "SISA PIUTANG (SALDO)", val: fmtRp(totSisa), sub: `${fmtNum(openCnt)} faktur belum lunas`, bg: [238, 242, 255], border: [199, 210, 254], txt: [67, 56, 202] }
   ];
@@ -6535,9 +6591,11 @@ function renderOmzetView() {
     return;
   }
 
+  const isSuper = isSuperAdminUser();
   let totDocs = 0, totRet = 0, totAging75 = 0, totNetAfter75 = 0;
   tbody.innerHTML = salesmen.map((s, idx) => {
     const isAD = s.name === "Antar Depo/Cabang";
+    const lockAD = isAD && !isSuper;
     const share = grandTotal > 0 ? ((s.total / grandTotal) * 100).toFixed(1) + "%" : "0%";
     totDocs += s.docs.size;
     totRet += s.retur;
@@ -6545,11 +6603,12 @@ function renderOmzetView() {
     totNetAfter75 += s.netAfterAging75;
     const safeName = escHtml(s.name).replace(/'/g, "&#39;");
     return `
-      <tr onclick="openOmzetSalesModal('${safeName}')" class="hover:bg-indigo-50/50 cursor-pointer transition ${isAD ? "bg-amber-50/40" : ""}">
+      <tr onclick="openOmzetSalesModal('${safeName}')" class="${lockAD ? "bg-amber-50/40 cursor-not-allowed" : `hover:bg-indigo-50/50 cursor-pointer transition ${isAD ? "bg-amber-50/40" : ""}`}" ${lockAD ? 'title="Detail Antar Depo hanya dapat dilihat dengan password Super Admin"' : ""}>
         <td class="px-3 py-2.5 text-center text-slate-400">${idx + 1}</td>
         <td class="px-3 py-2.5 font-bold ${isAD ? "text-amber-900" : "text-slate-900"}">
           ${escHtml(s.name)}
           ${isAD ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">ZF08</span>` : ""}
+          ${lockAD ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px] font-semibold">🔒 Detail Super Admin</span>` : ""}
         </td>
         <td class="px-3 py-2.5 text-right ${s.retur ? "text-rose-600 font-semibold" : "text-slate-300"}">${s.retur ? "-" + fmtNum(Math.round(s.retur)) : "-"}</td>
         <td class="px-3 py-2.5 text-right font-extrabold text-indigo-800 bg-indigo-50/30">${fmtNum(Math.round(s.total))}</td>
@@ -6575,13 +6634,17 @@ function renderOmzetView() {
 
   mobCards.innerHTML = salesmen.map((s, idx) => {
     const isAD = s.name === "Antar Depo/Cabang";
+    const lockAD = isAD && !isSuper;
     const share = grandTotal > 0 ? ((s.total / grandTotal) * 100).toFixed(1) + "%" : "0%";
     const safeName = escHtml(s.name).replace(/'/g, "&#39;");
     return `
-      <div onclick="openOmzetSalesModal('${safeName}')" class="p-3.5 bg-white active:bg-indigo-50/60 cursor-pointer space-y-2 tabular-nums">
+      <div onclick="openOmzetSalesModal('${safeName}')" class="p-3.5 bg-white ${lockAD ? "cursor-not-allowed" : "active:bg-indigo-50/60 cursor-pointer"} space-y-2 tabular-nums">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-xs font-bold ${isAD ? "text-amber-900" : "text-slate-900"}">${idx + 1}. ${escHtml(s.name)}</div>
+            <div class="text-xs font-bold ${isAD ? "text-amber-900" : "text-slate-900"} flex flex-wrap items-center gap-1">
+              <span>${idx + 1}. ${escHtml(s.name)}</span>
+              ${lockAD ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px] font-semibold">🔒 Super Admin</span>` : ""}
+            </div>
             <div class="text-[10px] text-slate-400">${fmtNum(s.docs.size)} faktur • Kontribusi ${share}${s.retur ? ` • Retur: <b class="text-rose-600">-${fmtNum(Math.round(s.retur))}</b>` : ""}</div>
           </div>
           <div class="text-right shrink-0">
@@ -6625,6 +6688,19 @@ async function copyOmzetWaText() {
 function openOmzetSalesModal(salesName, initialFilter) {
   const sm = STATE.omzetSalesmen.find(x => x.name === salesName);
   if (!sm) return;
+  if (!isSuperAdminUser()) {
+    const custArr = Array.from(sm.customers.values());
+    const agingArr = sm.aging75Customers || [];
+    const onlyAntarDepo = salesName === "Antar Depo/Cabang" || (
+      (custArr.length > 0 || agingArr.length > 0) &&
+      custArr.every(x => isAntarDepoCustNo(x.custNo)) &&
+      agingArr.every(x => isAntarDepoCustNo(x.custNo))
+    );
+    if (onlyAntarDepo) {
+      showToast("🔒 Detail transaksi customer Antar Depo (1040–1043) hanya dapat dilihat dengan password Super Admin.", "error");
+      return;
+    }
+  }
   STATE.activeOmzetModalSales = salesName;
   STATE.activeOmzetModalFilter = initialFilter || "NETTO";
   renderOmzetSalesModalContent();
@@ -6659,8 +6735,11 @@ function renderOmzetSalesModalContent() {
   let tableBodyHtml = "";
   let tableFootHtml = "";
 
+  let hiddenModalAdCount = 0;
   if (mode === "AGING75") {
-    const aCusts = sm.aging75Customers || [];
+    const rawAgingCusts = sm.aging75Customers || [];
+    const aCusts = rawAgingCusts.filter(x => !shouldHideAntarDepoDetail(x.custNo));
+    hiddenModalAdCount = rawAgingCusts.length - aCusts.length;
     tableHeading = `Rincian Piutang Aging > 75 Hari per Customer per ${fmtDateID(d.endOfMonthISO)} (${aCusts.length} customer)`;
     tableHeadHtml = `
       <tr>
@@ -6708,7 +6787,9 @@ function renderOmzetSalesModalContent() {
       `;
     }
   } else {
-    const allCusts = Array.from(sm.customers.values());
+    const rawAllCusts = Array.from(sm.customers.values());
+    const allCusts = rawAllCusts.filter(x => !shouldHideAntarDepoDetail(x.custNo));
+    hiddenModalAdCount = rawAllCusts.length - allCusts.length;
     let rows = [];
     let colTitle = "Omzet Netto";
     let totalVal = sm.total;
@@ -6837,6 +6918,7 @@ function renderOmzetSalesModalContent() {
     </div>
     <div>
       <h4 class="font-bold text-slate-800 mb-2">${escHtml(tableHeading)}</h4>
+      ${hiddenModalAdCount > 0 ? `<div class="mb-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-medium">🔒 ${fmtNum(hiddenModalAdCount)} customer Antar Depo (1040–1043) disembunyikan dari rincian detail (tetap termasuk dalam total di atas). Gunakan akses Super Admin untuk melihat rinciannya.</div>` : ""}
       <div class="overflow-x-auto rounded-xl border border-slate-200">
         <table class="w-full text-left border-collapse tabular-nums">
           <thead class="bg-slate-100 text-slate-600 text-[11px]">${tableHeadHtml}</thead>
@@ -6857,6 +6939,7 @@ function openGrosirModal() {
     const cNo = normStr(r[3]);
     const cName = normStr(r[4]);
     if (!cName && !cNo) continue;
+    if (shouldHideAntarDepoDetail(cNo)) continue;
     const key = `${cNo}|${cName.toUpperCase()}`;
     if (!custMap.has(key)) custMap.set(key, { custNo: cNo, custName: cName });
   }
