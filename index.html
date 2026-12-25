@@ -228,6 +228,9 @@
         <button id="tabBtn-omzet" onclick="switchTab('omzet')" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
           Omzet
         </button>
+        <button id="tabBtn-console" onclick="switchTab('console')" class="hidden tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-amber-700 hover:text-amber-900">
+          🏢 Konsol Cabang
+        </button>
         <button id="tabBtn-monitoring" onclick="switchTab('monitoring')" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
           Monitoring Bulanan
         </button>
@@ -978,6 +981,159 @@
     </section>
 
     <!-- =================================================================== -->
+    <!-- TAB 3B: KONSOL ALL CABANG (KHUSUS SUPER ADMIN / BRANCH MANAGER)     -->
+    <!-- =================================================================== -->
+    <section id="tab-console" class="hidden w-full max-w-full space-y-4 sm:space-y-5">
+      <!-- Header & Filter Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-sm space-y-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold tracking-wide uppercase mb-1.5">
+              <span>👑</span> Khusus Super Admin • Branch Manager Console
+            </div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Konsol Omzet &amp; Aging Semua Cabang (4 Depo JPI)</h2>
+            <p id="consoleUpdatedInfo" class="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+              Ringkasan gabungan JPI Bandung, Cirebon, Sukabumi &amp; Tasikmalaya.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+            <button onclick="copyConsoleWaText()" class="px-2.5 sm:px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+              <span>📋</span><span>Copy WA All Cabang</span>
+            </button>
+            <button onclick="exportConsoleExcel()" class="px-2.5 sm:px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] sm:text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+              <span>📥</span><span>Export Excel</span>
+            </button>
+            <button onclick="loadAllBranchesConsole(true)" class="px-2.5 sm:px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center gap-1">
+              <span>↻</span><span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div class="min-w-0">
+            <label for="fConsoleMonth" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bulan &amp; Tahun</label>
+            <select id="fConsoleMonth" onchange="onConsoleMonthChange()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+          </div>
+          <div class="min-w-0">
+            <label for="fConsoleCutDay" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Cut-Off Tanggal Omzet (1 s/d Tgl)</label>
+            <select id="fConsoleCutDay" onchange="onConsoleCutDayChange()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading Banner -->
+      <div id="consoleLoadingBanner" class="hidden bg-indigo-50 border border-indigo-200 text-indigo-800 rounded-2xl p-5 text-center space-y-1.5">
+        <div class="text-sm font-bold">⏳ Mengumpulkan data Omzet &amp; Aging dari 4 cabang JPI...</div>
+        <div class="text-xs text-indigo-600">Dihitung langsung di server Google Drive agar tetap ringan di HP.</div>
+      </div>
+
+      <!-- Error Banner -->
+      <div id="consoleErrorBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 text-xs space-y-1">
+        <div class="font-bold">Gagal memuat Konsol All Cabang</div>
+        <div id="consoleErrorText"></div>
+      </div>
+
+      <!-- Main Console Content -->
+      <div id="consoleMainContent" class="hidden space-y-4 sm:space-y-5">
+        <!-- 4 Executive KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 tabular-nums">
+          <div class="min-w-0 bg-gradient-to-br from-indigo-600 to-blue-700 text-white rounded-2xl p-3.5 sm:p-4 shadow-sm">
+            <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-indigo-100">Total Omzet (AR+CI+Gr)</div>
+            <div id="conKpiOmzet" class="text-base sm:text-xl lg:text-2xl font-extrabold mt-1 break-words">Rp 0</div>
+            <div id="conKpiOmzetSub" class="text-[10px] sm:text-[11px] text-indigo-100/90 mt-1.5 pt-1.5 border-t border-white/15 break-words">Grand Total (+ZF08): Rp 0</div>
+          </div>
+          <div class="min-w-0 bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm">
+            <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Piutang Open</div>
+            <div id="conKpiOpen" class="text-base sm:text-xl lg:text-2xl font-extrabold text-slate-900 mt-1 break-words">Rp 0</div>
+            <div id="conKpiOpenSub" class="text-[10px] sm:text-[11px] text-slate-500 mt-1.5 pt-1.5 border-t border-slate-100 break-words">0 faktur belum lunas</div>
+          </div>
+          <div class="min-w-0 bg-white rounded-2xl border border-rose-200 p-3.5 sm:p-4 shadow-sm">
+            <div id="conKpiAging75Label" class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-rose-600">Aging &gt; 75 Hr</div>
+            <div id="conKpiAging75" class="text-base sm:text-xl lg:text-2xl font-extrabold text-rose-700 mt-1 break-words">Rp 0</div>
+            <div id="conKpiAging75Sub" class="text-[10px] sm:text-[11px] text-slate-500 mt-1.5 pt-1.5 border-t border-rose-100 break-words">&gt; 90 Hr: Rp 0</div>
+          </div>
+          <div id="conKpiNetCard" class="min-w-0 bg-emerald-50 rounded-2xl border border-emerald-200 p-3.5 sm:p-4 shadow-sm">
+            <div class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-700">Omzet - Aging &gt; 75</div>
+            <div id="conKpiNet" class="text-base sm:text-xl lg:text-2xl font-extrabold text-emerald-900 mt-1 break-words">Rp 0</div>
+            <div id="conKpiNetSub" class="text-[10px] sm:text-[11px] text-emerald-700 mt-1.5 pt-1.5 border-t border-emerald-200/70 break-words">Kesehatan Regional</div>
+          </div>
+        </div>
+
+        <!-- Visual Comparison Bars (4 Cabang) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Perbandingan Kontribusi Omzet &amp; Aging &gt; 75 Hr per Cabang</h3>
+              <p class="text-[11px] text-slate-500">Klik kartu/baris cabang untuk langsung membuka detail cabang tersebut.</p>
+            </div>
+            <div class="flex items-center gap-3 text-[10px] font-bold">
+              <span class="inline-flex items-center gap-1 text-indigo-700"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-600 inline-block"></span>Omzet (AR+CI+Gr)</span>
+              <span class="inline-flex items-center gap-1 text-rose-700"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span>Aging &gt; 75 Hr</span>
+            </div>
+          </div>
+          <div id="consoleBarCompare" class="grid grid-cols-1 md:grid-cols-2 gap-3 tabular-nums"></div>
+        </div>
+
+        <!-- Tabel Perbandingan 4 Cabang (Desktop Table + Mobile Cards) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Rekap Lengkap Omzet &amp; Aging 4 Cabang</h3>
+              <p id="consoleTableSub" class="text-[11px] text-slate-500 mt-0.5">Proyeksi aging per akhir bulan. Klik nama cabang untuk langsung masuk ke cabang tersebut.</p>
+            </div>
+          </div>
+
+          <!-- Mobile Cards -->
+          <div id="consoleBranchMobileCards" class="md:hidden divide-y divide-slate-200 bg-slate-50/50"></div>
+
+          <!-- Desktop Table -->
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs tabular-nums">
+              <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2.5">Cabang</th>
+                  <th class="px-2.5 py-2.5 text-right">AR</th>
+                  <th class="px-2.5 py-2.5 text-right">CI</th>
+                  <th class="px-2.5 py-2.5 text-right">Grosir</th>
+                  <th class="px-2.5 py-2.5 text-right bg-indigo-50/70 text-indigo-800">Total Omzet</th>
+                  <th class="px-2.5 py-2.5 text-right">Antar Depo</th>
+                  <th class="px-2.5 py-2.5 text-right border-l border-slate-200">Open Piutang</th>
+                  <th class="px-2.5 py-2.5 text-right">0–30 Hr</th>
+                  <th class="px-2.5 py-2.5 text-right">31–60 Hr</th>
+                  <th class="px-2.5 py-2.5 text-right">61–90 Hr</th>
+                  <th id="thConsoleAging75" class="px-2.5 py-2.5 text-right text-rose-700 bg-rose-50/60">&gt; 75 Hr</th>
+                  <th class="px-2.5 py-2.5 text-right text-rose-700">&gt; 90 Hr</th>
+                  <th class="px-2.5 py-2.5 text-right bg-emerald-50/60 text-emerald-800">Omzet - &gt;75</th>
+                  <th class="px-2.5 py-2.5 text-center">Status Update</th>
+                </tr>
+              </thead>
+              <tbody id="consoleBranchTableBody" class="divide-y divide-slate-100"></tbody>
+              <tfoot id="consoleBranchTableFoot" class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-slate-900"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- Fokus Penagihan BM: Top 10 Customer + Top 5 Salesman Over 75 Days -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 bg-rose-50/40">
+              <h3 class="text-sm font-bold text-slate-900">🎯 Top 10 Customer Tunggakan &gt; 75 Hari (Lintas 4 Cabang)</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Prioritas follow-up penagihan Branch Manager dari seluruh depo.</p>
+            </div>
+            <div id="consoleTopCustList" class="divide-y divide-slate-100 text-xs tabular-nums"></div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 bg-amber-50/50">
+              <h3 class="text-sm font-bold text-slate-900">👤 Top 5 Salesman Aging &gt; 75 Hari (Lintas Cabang)</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Rekap tanggung jawab penagihan tertinggi seluruh cabang.</p>
+            </div>
+            <div id="consoleTopSalesList" class="divide-y divide-slate-100 text-xs tabular-nums"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- =================================================================== -->
     <!-- TAB 4: MONITORING UPLOAD BULANAN                                    -->
     <!-- =================================================================== -->
     <section id="tab-monitoring" class="hidden space-y-5">
@@ -1395,7 +1551,7 @@
 
   <!-- Mobile Bottom Navigation Bar (HP Android & iPhone: HANYA Kartu Piutang, Kartu Stock & Omzet; Monitoring & Upload disembunyikan) -->
   <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] safe-bottom">
-    <div class="grid grid-cols-3 h-14">
+    <div id="mobileBottomNavGrid" class="grid grid-cols-3 h-14">
       <button id="mobTabBtn-ledger" onclick="switchTab('ledger')" class="flex flex-col items-center justify-center gap-0.5 text-indigo-700 font-bold transition">
         <span class="text-lg leading-none">📊</span>
         <span class="text-[10px]">Piutang</span>
@@ -1407,6 +1563,10 @@
       <button id="mobTabBtn-omzet" onclick="switchTab('omzet')" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold transition">
         <span class="text-lg leading-none">💰</span>
         <span class="text-[10px]">Omzet</span>
+      </button>
+      <button id="mobTabBtn-console" onclick="switchTab('console')" class="hidden flex flex-col items-center justify-center gap-0.5 text-amber-700 font-semibold transition">
+        <span class="text-lg leading-none">🏢</span>
+        <span class="text-[10px]">Konsol</span>
       </button>
     </div>
   </nav>
@@ -1690,6 +1850,10 @@ const API = {
     const nowIso = new Date().toISOString();
     await LocalDB.set(this.bKey("grosir_customers"), { branchCode: bc, updatedAt: nowIso, items: items || [] });
     return { ok: true, items: items || [], updatedAt: nowIso };
+  },
+  async getAllBranchesConsole(payload) {
+    if (IS_GAS) return gasCall("apiGetAllBranchesConsole", payload || {});
+    return { ok: false, error: "Konsol All Cabang membutuhkan koneksi Google Drive (Google Apps Script)." };
   }
 };
 
@@ -1786,6 +1950,7 @@ const STATE = {
   stockSalesWindow: { from: "", to: "", hasBilling: false },
   grosirList: [{ custNo: "1200004488", custName: "WISESA LANGGENG SENTOSA" }],
   omzetData: null,
+  consoleData: null,
   omzetSalesmen: [],
   filteredStock: [],
   mobileStockView: "card",
@@ -2064,6 +2229,7 @@ function logoutBranchAuth() {
   } catch (_) {}
   STATE.activeBranch = "";
   STATE.pendingBranchCode = "";
+  STATE.consoleData = null;
   updateBranchHeaderUI();
   cancelBranchPassword();
   openBranchGate(false);
@@ -2128,6 +2294,7 @@ function updateBranchHeaderUI() {
       footer.classList.add("hidden");
     }
   }
+  syncSuperAdminConsoleNav();
 }
 
 function openBranchGate(allowClose) {
@@ -7250,6 +7417,475 @@ function exportOmzetExcel() {
 }
 
 
+
+// ============================================================================
+// 10B. KONSOL ALL CABANG ENGINE (KHUSUS SUPER ADMIN / BRANCH MANAGER)
+// ============================================================================
+function syncSuperAdminConsoleNav() {
+  const isSuper = isSuperAdminUser();
+  const deskBtn = document.getElementById("tabBtn-console");
+  const mobBtn = document.getElementById("mobTabBtn-console");
+  const mobGrid = document.getElementById("mobileBottomNavGrid");
+  if (deskBtn) deskBtn.classList.toggle("hidden", !isSuper);
+  if (mobBtn) mobBtn.classList.toggle("hidden", !isSuper);
+  if (mobGrid) {
+    mobGrid.className = isSuper ? "grid grid-cols-4 h-14" : "grid grid-cols-3 h-14";
+  }
+  if (!isSuper) {
+    const sec = document.getElementById("tab-console");
+    if (sec && !sec.classList.contains("hidden")) {
+      switchTab("ledger");
+    }
+  }
+}
+
+async function loadAllBranchesConsole(forceRefresh, customMonthKey, customCutDay) {
+  if (!isSuperAdminUser()) {
+    showToast("🔒 Menu Konsol All Cabang hanya dapat diakses dengan password Super Admin.", "error");
+    return;
+  }
+  const loadEl = document.getElementById("consoleLoadingBanner");
+  const errEl = document.getElementById("consoleErrorBanner");
+  const errTxt = document.getElementById("consoleErrorText");
+  const mainEl = document.getElementById("consoleMainContent");
+
+  if (!forceRefresh && STATE.consoleData && !customMonthKey && !customCutDay) {
+    renderConsoleView();
+    return;
+  }
+
+  if (loadEl) loadEl.classList.remove("hidden");
+  if (errEl) errEl.classList.add("hidden");
+  if (mainEl && !STATE.consoleData) mainEl.classList.add("hidden");
+
+  try {
+    const payload = {};
+    if (customMonthKey) payload.monthKey = customMonthKey;
+    if (customCutDay) payload.cutDay = Number(customCutDay);
+    const res = await API.getAllBranchesConsole(payload);
+    if (!res || !res.ok) {
+      throw new Error((res && res.error) || "Gagal memuat data konsol 4 cabang.");
+    }
+    STATE.consoleData = res;
+    populateConsoleFilterDropdowns(res);
+    renderConsoleView();
+    if (forceRefresh) showToast("Konsol 4 cabang berhasil diperbarui!", "success");
+  } catch (err) {
+    const msg = err && err.message ? err.message : String(err);
+    if (errTxt) {
+      errTxt.innerHTML = escHtml(msg) +
+        (msg.includes("Action API tidak dikenal")
+          ? "<br><b>Solusi:</b> Copy-paste <code>gas/Code.gs</code> terbaru ke Google Apps Script lalu klik <b>Deploy → Manage deployments → Edit → New version → Deploy</b>."
+          : "");
+    }
+    if (errEl) errEl.classList.remove("hidden");
+    showToast("Konsol Cabang: " + msg, "error");
+  } finally {
+    if (loadEl) loadEl.classList.add("hidden");
+  }
+}
+
+function populateConsoleFilterDropdowns(data) {
+  const mSel = document.getElementById("fConsoleMonth");
+  const dSel = document.getElementById("fConsoleCutDay");
+  if (mSel) {
+    const months = Array.isArray(data.availableMonths) && data.availableMonths.length > 0
+      ? data.availableMonths
+      : [data.monthKey];
+    mSel.innerHTML = months.map(mk => {
+      const [y, mm] = String(mk).split("-");
+      const mName = MONTH_NAMES[(parseInt(mm, 10) || 1) - 1] || mm;
+      return `<option value="${escHtml(mk)}">${escHtml(mName)} ${escHtml(y)}</option>`;
+    }).join("");
+    mSel.value = data.monthKey;
+  }
+  if (dSel) {
+    const dim = Number(data.daysInMonth) || 31;
+    const maxD = Number(data.maxAvailableDay) || dim;
+    let opts = "";
+    for (let d = 1; d <= dim; d++) {
+      const tag = d === maxD ? " (Tgl Billing Terakhir)" : "";
+      opts += `<option value="${d}">1 - ${d}${tag}</option>`;
+    }
+    dSel.innerHTML = opts;
+    dSel.value = String(data.cutDay || Math.min(maxD, dim));
+  }
+}
+
+function onConsoleMonthChange() {
+  const mk = document.getElementById("fConsoleMonth").value;
+  loadAllBranchesConsole(true, mk, 0);
+}
+
+function onConsoleCutDayChange() {
+  const mk = document.getElementById("fConsoleMonth").value;
+  const cd = parseInt(document.getElementById("fConsoleCutDay").value, 10) || 31;
+  loadAllBranchesConsole(true, mk, cd);
+}
+
+async function jumpFromConsoleToBranch(code) {
+  if (!SALES_ORG_MAP[code]) return;
+  showToast(`Membuka detail ${getSalesOrgLabel(code)} (${code})...`, "info");
+  await enterBranch(code);
+  switchTab("omzet");
+}
+
+function renderConsoleView() {
+  const data = STATE.consoleData;
+  const mainEl = document.getElementById("consoleMainContent");
+  if (!data || !mainEl) return;
+  mainEl.classList.remove("hidden");
+
+  const t = data.totals || {};
+  const branches = Array.isArray(data.branches) ? data.branches : [];
+  const [yStr, mStr] = String(data.monthKey || "").split("-");
+  const mName = MONTH_NAMES[(parseInt(mStr, 10) || 1) - 1] || mStr;
+  const periodLabel = `1 - ${data.cutDay} ${mName} ${yStr}`;
+  const endDateLbl = fmtDateID(data.endOfMonthISO);
+
+  const updEl = document.getElementById("consoleUpdatedInfo");
+  if (updEl) {
+    updEl.textContent = `Periode Omzet: ${periodLabel} • Proyeksi Aging per ${endDateLbl} • Diperbarui: ${fmtDateTimeID(data.generatedAt)}`;
+  }
+
+  document.getElementById("conKpiOmzet").textContent = fmtRp(t.subTotal || 0);
+  document.getElementById("conKpiOmzetSub").textContent = `Grand Total (+ZF08): ${fmtRp(t.grandTotal || 0)} • ${fmtNum(t.omzetDocs || 0)} fkt`;
+  document.getElementById("conKpiOpen").textContent = fmtRp(t.openPiutang || 0);
+  document.getElementById("conKpiOpenSub").textContent = `${fmtNum(t.openCount || 0)} faktur belum lunas (4 cabang)`;
+
+  const agPct = (t.openPiutang || 0) > 0 ? (((t.agingGt75 || 0) / t.openPiutang) * 100).toFixed(1) : "0.0";
+  document.getElementById("conKpiAging75Label").textContent = `Aging > 75 Hr (${endDateLbl})`;
+  document.getElementById("conKpiAging75").textContent = fmtRp(t.agingGt75 || 0);
+  document.getElementById("conKpiAging75Sub").textContent = `${agPct}% dr Open (${fmtNum(t.over75Count || 0)} fkt) • > 90 Hr: ${fmtRp(t.agingGt90 || 0)}`;
+
+  const netVal = Number(t.netAfterAging75) || 0;
+  const netCard = document.getElementById("conKpiNetCard");
+  const netNumEl = document.getElementById("conKpiNet");
+  const netSubEl = document.getElementById("conKpiNetSub");
+  netNumEl.textContent = fmtRp(netVal);
+  if (netVal < 0) {
+    netCard.className = "min-w-0 bg-rose-50 rounded-2xl border border-rose-300 p-3.5 sm:p-4 shadow-sm";
+    netNumEl.className = "text-base sm:text-xl lg:text-2xl font-extrabold text-rose-800 mt-1 break-words";
+    netSubEl.className = "text-[10px] sm:text-[11px] text-rose-700 mt-1.5 pt-1.5 border-t border-rose-200 break-words";
+    netSubEl.textContent = "Perlu perhatian penagihan (Aging > Omzet)";
+  } else {
+    netCard.className = "min-w-0 bg-emerald-50 rounded-2xl border border-emerald-200 p-3.5 sm:p-4 shadow-sm";
+    netNumEl.className = "text-base sm:text-xl lg:text-2xl font-extrabold text-emerald-900 mt-1 break-words";
+    netSubEl.className = "text-[10px] sm:text-[11px] text-emerald-700 mt-1.5 pt-1.5 border-t border-emerald-200/70 break-words";
+    netSubEl.textContent = "Grand Total Omzet dikurangi Aging > 75 Hr";
+  }
+
+  const maxBarBase = Math.max(1, ...branches.map(b => Math.max(b.subTotal || 0, b.agingGt75 || 0)));
+  const barWrap = document.getElementById("consoleBarCompare");
+  if (barWrap) {
+    barWrap.innerHTML = branches.map(b => {
+      const sharePct = (t.subTotal || 0) > 0 ? ((b.subTotal / t.subTotal) * 100).toFixed(1) : "0.0";
+      const omzW = Math.min(100, Math.max(b.subTotal > 0 ? 4 : 0, Math.round((b.subTotal / maxBarBase) * 100)));
+      const agW = Math.min(100, Math.max(b.agingGt75 > 0 ? 4 : 0, Math.round((b.agingGt75 / maxBarBase) * 100)));
+      const netPos = (b.netAfterAging75 || 0) >= 0;
+      return `
+        <div onclick="jumpFromConsoleToBranch('${escHtml(b.branchCode)}')" class="p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/30 cursor-pointer transition space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-mono text-[10px] font-extrabold shrink-0">${escHtml(b.branchCode)}</span>
+              <span class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escHtml(b.branchName)}</span>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${netPos ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"} shrink-0">
+              Net: ${fmtRp(b.netAfterAging75)}
+            </span>
+          </div>
+          <div class="space-y-1.5 text-[11px]">
+            <div>
+              <div class="flex justify-between text-slate-600 mb-0.5">
+                <span>Omzet (${sharePct}%)</span>
+                <span class="font-bold text-indigo-800">${fmtRp(b.subTotal)}</span>
+              </div>
+              <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-indigo-600 rounded-full transition-all" style="width:${omzW}%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-slate-600 mb-0.5">
+                <span>Aging &gt; 75 Hr (${fmtNum(b.over75Count)} fkt)</span>
+                <span class="font-bold text-rose-700">${fmtRp(b.agingGt75)}</span>
+              </div>
+              <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-rose-500 rounded-full transition-all" style="width:${agW}%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  const thAg = document.getElementById("thConsoleAging75");
+  if (thAg) thAg.textContent = `> 75 Hr (${endDateLbl})`;
+  const subTbl = document.getElementById("consoleTableSub");
+  if (subTbl) subTbl.textContent = `Periode Omzet ${periodLabel} • Proyeksi Aging akhir bulan (${endDateLbl}). Klik cabang untuk masuk ke detailnya.`;
+
+  const shortUpd = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  };
+
+  const tbody = document.getElementById("consoleBranchTableBody");
+  const tfoot = document.getElementById("consoleBranchTableFoot");
+  const mobCards = document.getElementById("consoleBranchMobileCards");
+
+  tbody.innerHTML = branches.map(b => {
+    const updBadge = (b.hasBillingMonth && b.hasGl)
+      ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold whitespace-nowrap">✓ Bill ${shortUpd(b.lastBillingAt)} • GL ${shortUpd(b.lastGlAt)}</span>`
+      : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold whitespace-nowrap">${!b.hasBillingMonth ? "⚠ Blm Bill" : ""}${!b.hasBillingMonth && !b.hasGl ? " & " : ""}${!b.hasGl ? "⚠ Blm GL" : ""}</span>`;
+    return `
+      <tr onclick="jumpFromConsoleToBranch('${escHtml(b.branchCode)}')" class="hover:bg-indigo-50/50 cursor-pointer transition">
+        <td class="px-3 py-3 font-bold text-slate-900 whitespace-nowrap">
+          <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] mr-1">${escHtml(b.branchCode)}</span>
+          ${escHtml(b.branchName)}
+        </td>
+        <td class="px-2.5 py-3 text-right">${fmtNum(b.ar)}</td>
+        <td class="px-2.5 py-3 text-right">${fmtNum(b.ci)}</td>
+        <td class="px-2.5 py-3 text-right">${fmtNum(b.grosir)}</td>
+        <td class="px-2.5 py-3 text-right font-extrabold text-indigo-800 bg-indigo-50/30">${fmtNum(b.subTotal)}</td>
+        <td class="px-2.5 py-3 text-right text-amber-800">${fmtNum(b.antarDepo)}</td>
+        <td class="px-2.5 py-3 text-right font-bold border-l border-slate-200">${fmtNum(b.openPiutang)}</td>
+        <td class="px-2.5 py-3 text-right text-slate-600">${fmtNum(b.aging0_30)}</td>
+        <td class="px-2.5 py-3 text-right text-slate-600">${fmtNum(b.aging31_60)}</td>
+        <td class="px-2.5 py-3 text-right text-amber-700">${fmtNum(b.aging61_90)}</td>
+        <td class="px-2.5 py-3 text-right font-extrabold text-rose-700 bg-rose-50/40">${fmtNum(b.agingGt75)}</td>
+        <td class="px-2.5 py-3 text-right font-bold text-rose-600">${fmtNum(b.agingGt90)}</td>
+        <td class="px-2.5 py-3 text-right font-extrabold ${b.netAfterAging75 < 0 ? "text-rose-700 bg-rose-50/60" : "text-emerald-800 bg-emerald-50/40"}">${fmtNum(b.netAfterAging75)}</td>
+        <td class="px-2.5 py-3 text-center">${updBadge}</td>
+      </tr>
+    `;
+  }).join("");
+
+  tfoot.innerHTML = `
+    <tr>
+      <td class="px-3 py-3 whitespace-nowrap">TOTAL ALL CABANG (4 DEPO)</td>
+      <td class="px-2.5 py-3 text-right">${fmtNum(t.ar || 0)}</td>
+      <td class="px-2.5 py-3 text-right">${fmtNum(t.ci || 0)}</td>
+      <td class="px-2.5 py-3 text-right">${fmtNum(t.grosir || 0)}</td>
+      <td class="px-2.5 py-3 text-right text-indigo-900 bg-indigo-50/70">${fmtNum(t.subTotal || 0)}</td>
+      <td class="px-2.5 py-3 text-right text-amber-900">${fmtNum(t.antarDepo || 0)}</td>
+      <td class="px-2.5 py-3 text-right border-l border-slate-300">${fmtNum(t.openPiutang || 0)}</td>
+      <td class="px-2.5 py-3 text-right">${fmtNum(t.aging0_30 || 0)}</td>
+      <td class="px-2.5 py-3 text-right">${fmtNum(t.aging31_60 || 0)}</td>
+      <td class="px-2.5 py-3 text-right">${fmtNum(t.aging61_90 || 0)}</td>
+      <td class="px-2.5 py-3 text-right text-rose-800 bg-rose-50/70">${fmtNum(t.agingGt75 || 0)}</td>
+      <td class="px-2.5 py-3 text-right text-rose-700">${fmtNum(t.agingGt90 || 0)}</td>
+      <td class="px-2.5 py-3 text-right ${netVal < 0 ? "text-rose-800 bg-rose-100/70" : "text-emerald-900 bg-emerald-100/70"}">${fmtNum(netVal)}</td>
+      <td class="px-2.5 py-3 text-center text-[10px] text-slate-500">4 Cabang</td>
+    </tr>
+  `;
+
+  mobCards.innerHTML = branches.map(b => {
+    const updTxt = (b.hasBillingMonth && b.hasGl)
+      ? `<span class="text-emerald-700 font-bold">✓ Bill ${shortUpd(b.lastBillingAt)} • GL ${shortUpd(b.lastGlAt)}</span>`
+      : `<span class="text-amber-700 font-bold">⚠ Data belum lengkap</span>`;
+    return `
+      <div onclick="jumpFromConsoleToBranch('${escHtml(b.branchCode)}')" class="p-3.5 bg-white active:bg-indigo-50/60 cursor-pointer space-y-2.5 tabular-nums">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-slate-900">${escHtml(b.branchName)} <span class="font-mono text-[10px] text-slate-400">(${escHtml(b.branchCode)})</span></div>
+            <div class="text-[10px] mt-0.5">${updTxt}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[10px] text-slate-400">Omzet (AR+CI+Gr)</div>
+            <div class="text-sm font-extrabold text-indigo-800">${fmtRp(b.subTotal)}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-[10px] bg-slate-50 rounded-lg p-2 border border-slate-100">
+          <div class="min-w-0"><div class="text-slate-400">AR</div><div class="font-bold text-slate-800 break-words">${fmtNum(b.ar)}</div></div>
+          <div class="min-w-0"><div class="text-slate-400">CI</div><div class="font-bold text-slate-800 break-words">${fmtNum(b.ci)}</div></div>
+          <div class="min-w-0 text-right"><div class="text-slate-400">Grosir</div><div class="font-bold text-slate-800 break-words">${fmtNum(b.grosir)}</div></div>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-[10px] pt-1 border-t border-slate-100">
+          <div class="min-w-0"><div class="text-slate-400">Open Piutang</div><div class="font-bold text-slate-900 break-words">${fmtNum(b.openPiutang)}</div></div>
+          <div class="min-w-0"><div class="text-rose-600 font-semibold">Aging &gt;75</div><div class="font-extrabold text-rose-700 break-words">${fmtNum(b.agingGt75)}</div></div>
+          <div class="min-w-0 text-right"><div class="${b.netAfterAging75 < 0 ? "text-rose-600" : "text-emerald-700"} font-semibold">Omzet - &gt;75</div><div class="font-extrabold ${b.netAfterAging75 < 0 ? "text-rose-800" : "text-emerald-800"} break-words">${fmtNum(b.netAfterAging75)}</div></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  const topCustEl = document.getElementById("consoleTopCustList");
+  const topCusts = (data.topCustomersOver75 || []).slice(0, 10);
+  if (topCustEl) {
+    if (topCusts.length === 0) {
+      topCustEl.innerHTML = `<div class="p-6 text-center text-emerald-700 font-semibold">🎉 Tidak ada piutang Aging &gt; 75 hari di seluruh cabang!</div>`;
+    } else {
+      topCustEl.innerHTML = topCusts.map((c, idx) => `
+        <div onclick="jumpFromConsoleToBranch('${escHtml(c.branchCode)}')" class="px-4 py-2.5 hover:bg-rose-50/40 cursor-pointer flex items-start justify-between gap-2 transition">
+          <div class="min-w-0 flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full bg-rose-100 text-rose-800 font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 leading-snug break-words">${escHtml(c.custName)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-1">
+                <span class="px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 font-bold">${escHtml(c.branchName)}</span>
+                <span>• ${escHtml(c.salesman)}</span>
+                <span>• ${fmtNum(c.invCount)} fkt</span>
+                <span class="text-rose-700 font-bold">• Maks ${c.maxUmur} hr</span>
+              </div>
+            </div>
+          </div>
+          <div class="text-right font-extrabold text-rose-700 whitespace-nowrap shrink-0">${fmtRp(c.sisaTotal)}</div>
+        </div>
+      `).join("");
+    }
+  }
+
+  const topSalesEl = document.getElementById("consoleTopSalesList");
+  const topSales = (data.topSalesmenOver75 || []).slice(0, 5);
+  if (topSalesEl) {
+    if (topSales.length === 0) {
+      topSalesEl.innerHTML = `<div class="p-6 text-center text-emerald-700 font-semibold">🎉 Tidak ada tunggakan salesman &gt; 75 hari.</div>`;
+    } else {
+      topSalesEl.innerHTML = topSales.map((s, idx) => `
+        <div onclick="jumpFromConsoleToBranch('${escHtml(s.branchCode)}')" class="px-4 py-3 hover:bg-amber-50/40 cursor-pointer flex items-center justify-between gap-2 transition">
+          <div class="min-w-0 flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 truncate">${escHtml(s.salesman)}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">
+                <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 font-bold">${escHtml(s.branchName)}</span>
+                • ${fmtNum(s.custCount)} cust • ${fmtNum(s.invCount)} fkt
+              </div>
+            </div>
+          </div>
+          <div class="text-right font-extrabold text-rose-700 whitespace-nowrap shrink-0">${fmtRp(s.sisaTotal)}</div>
+        </div>
+      `).join("");
+    }
+  }
+}
+
+async function copyConsoleWaText() {
+  const data = STATE.consoleData;
+  if (!data) { showToast("Data konsol belum termuat.", "error"); return; }
+  const t = data.totals || {};
+  const [yStr, mStr] = String(data.monthKey || "").split("-");
+  const mName = MONTH_NAMES[(parseInt(mStr, 10) || 1) - 1] || mStr;
+  const periodLabel = `1 - ${data.cutDay} ${mName} ${yStr}`;
+  const endLbl = fmtDateID(data.endOfMonthISO);
+
+  const lines = [
+    `*KONSOL MONITORING ALL CABANG JPI*`,
+    `Periode : ${periodLabel}`,
+    ``,
+    `*TOTAL REGIONAL (4 CABANG)*`,
+    `AR      : ${fmtComma(t.ar || 0)}`,
+    `CI      : ${fmtComma(t.ci || 0)}`,
+    `Grosir  : ${fmtComma(t.grosir || 0)}`,
+    `Total   : ${fmtComma(t.subTotal || 0)}`,
+    `Antar Depo (ZF08) : ${fmtComma(t.antarDepo || 0)}`,
+    `Open Piutang      : ${fmtComma(t.openPiutang || 0)}`,
+    `Aging >75 (${endLbl}) : ${fmtComma(t.agingGt75 || 0)}`,
+    `Omzet - Aging >75 : ${fmtComma(t.netAfterAging75 || 0)}`,
+    ``,
+    `*RINCIAN PER CABANG*`
+  ];
+  (data.branches || []).forEach((b, idx) => {
+    lines.push(`${idx + 1}. *${b.branchName} (${b.branchCode})*`);
+    lines.push(`   Omzet : ${fmtComma(b.subTotal)} (AR ${fmtComma(b.ar)} | CI ${fmtComma(b.ci)} | Gr ${fmtComma(b.grosir)})`);
+    lines.push(`   Open  : ${fmtComma(b.openPiutang)} | Aging >75 : ${fmtComma(b.agingGt75)} | Net : ${fmtComma(b.netAfterAging75)}`);
+  });
+
+  const txt = lines.join("\n");
+  try {
+    await navigator.clipboard.writeText(txt);
+    showToast("Teks Konsol All Cabang disalin — siap tempel ke WhatsApp!", "success");
+  } catch (_) {
+    prompt("Salin teks laporan konsol ini:", txt);
+  }
+}
+
+function exportConsoleExcel() {
+  const data = STATE.consoleData;
+  if (!data || !Array.isArray(data.branches)) {
+    showToast("Belum ada data konsol untuk di-export.", "error");
+    return;
+  }
+  const [yStr, mStr] = String(data.monthKey || "").split("-");
+  const mName = MONTH_NAMES[(parseInt(mStr, 10) || 1) - 1] || mStr;
+  const periodLabel = `1 - ${data.cutDay} ${mName} ${yStr}`;
+  const endLbl = fmtDateID(data.endOfMonthISO);
+  const t = data.totals || {};
+
+  const wb = XLSX.utils.book_new();
+
+  const aoa1 = [
+    ["KONSOL OMZET & AGING ALL CABANG — PT JUMBO POWER INTERNATIONAL"],
+    [`Periode Omzet: ${periodLabel}`, "", "", `Proyeksi Aging: ${endLbl}`, "", "", `Diekspor: ${fmtDateTimeID(new Date().toISOString())}`],
+    [],
+    ["Kode", "Cabang", "AR", "CI", "Grosir", "Total Omzet (AR+CI+Gr)", "Antar Depo (ZF08)", "Grand Total (+ZF08)", "Open Piutang", "0-30 Hr", "31-60 Hr", "61-90 Hr", `Aging > 75 Hr (${endLbl})`, "Aging > 90 Hr", "Omzet - Aging > 75", "Jml Fkt Open"]
+  ];
+  for (const b of data.branches) {
+    aoa1.push([
+      b.branchCode, b.branchName, b.ar, b.ci, b.grosir, b.subTotal, b.antarDepo, b.grandTotal,
+      b.openPiutang, b.aging0_30, b.aging31_60, b.aging61_90, b.agingGt75, b.agingGt90, b.netAfterAging75, b.openCount
+    ]);
+  }
+  aoa1.push([
+    "ALL", "TOTAL 4 CABANG", t.ar, t.ci, t.grosir, t.subTotal, t.antarDepo, t.grandTotal,
+    t.openPiutang, t.aging0_30, t.aging31_60, t.aging61_90, t.agingGt75, t.agingGt90, t.netAfterAging75, t.openCount
+  ]);
+  const ws1 = XLSX.utils.aoa_to_sheet(aoa1);
+  for (let r = 4; r < aoa1.length; r++) {
+    for (let c = 2; c <= 15; c++) {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      if (ws1[addr] && typeof ws1[addr].v === "number") ws1[addr].z = "#,##0";
+    }
+  }
+  ws1["!cols"] = [
+    { wch: 8 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 16 }, { wch: 18 },
+    { wch: 18 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 16 }, { wch: 20 }, { wch: 12 }
+  ];
+  XLSX.utils.book_append_sheet(wb, ws1, "RINGKASAN_4_CABANG");
+
+  const aoa2 = [
+    [`TOP CUSTOMER TUNGGAKAN > 75 HARI LINTAS 4 CABANG (PER ${endLbl})`],
+    [],
+    ["No", "Cabang", "Kode Cust", "Nama Customer", "Salesman", "Jml Faktur", "Umur Maks (Hr)", "Sisa Piutang (> 75 Hr)"]
+  ];
+  (data.topCustomersOver75 || []).forEach((c, i) => {
+    aoa2.push([i + 1, c.branchName, c.custNo, c.custName, c.salesman, c.invCount, c.maxUmur, c.sisaTotal]);
+  });
+  const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+  for (let r = 3; r < aoa2.length; r++) {
+    [5, 6, 7].forEach(c => {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      if (ws2[addr] && typeof ws2[addr].v === "number") ws2[addr].z = "#,##0";
+    });
+  }
+  ws2["!cols"] = [{ wch: 5 }, { wch: 18 }, { wch: 14 }, { wch: 32 }, { wch: 24 }, { wch: 11 }, { wch: 15 }, { wch: 22 }];
+  XLSX.utils.book_append_sheet(wb, ws2, "TOP_CUST_OVER75");
+
+  const aoa3 = [
+    [`TOP SALESMAN AGING > 75 HARI LINTAS 4 CABANG (PER ${endLbl})`],
+    [],
+    ["No", "Cabang", "Nama Salesman", "Jml Customer", "Jml Faktur", "Total Aging > 75 Hr"]
+  ];
+  (data.topSalesmenOver75 || []).forEach((s, i) => {
+    aoa3.push([i + 1, s.branchName, s.salesman, s.custCount, s.invCount, s.sisaTotal]);
+  });
+  const ws3 = XLSX.utils.aoa_to_sheet(aoa3);
+  for (let r = 3; r < aoa3.length; r++) {
+    [3, 4, 5].forEach(c => {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      if (ws3[addr] && typeof ws3[addr].v === "number") ws3[addr].z = "#,##0";
+    });
+  }
+  ws3["!cols"] = [{ wch: 5 }, { wch: 18 }, { wch: 28 }, { wch: 14 }, { wch: 12 }, { wch: 22 }];
+  XLSX.utils.book_append_sheet(wb, ws3, "TOP_SALES_OVER75");
+
+  const outName = `KONSOL_ALL_CABANG_JPI_${data.monthKey}_sd_tgl${data.cutDay}.xlsx`;
+  XLSX.writeFile(wb, outName);
+  showToast("Berhasil export: " + outName, "success");
+}
+
 // ============================================================================
 // 11. TAB NAVIGATION & MOBILE RESTRICTION
 // ============================================================================
@@ -7312,28 +7948,49 @@ function syncMobileRestriction() {
       switchTab("ledger");
     }
   }
+  syncSuperAdminConsoleNav();
 }
 
 function switchTab(name) {
-  if (isMobileRestricted() && name !== "ledger" && name !== "stock" && name !== "omzet") {
+  const isSuper = isSuperAdminUser();
+  if (name === "console" && !isSuper) {
+    showToast("🔒 Menu Konsol All Cabang hanya dapat diakses dengan password Super Admin.", "error");
     name = "ledger";
   }
-  ["ledger", "stock", "omzet", "monitoring", "upload"].forEach(t => {
+  if (isMobileRestricted() && name !== "ledger" && name !== "stock" && name !== "omzet" && !(name === "console" && isSuper)) {
+    name = "ledger";
+  }
+  ["ledger", "stock", "omzet", "console", "monitoring", "upload"].forEach(t => {
     const sec = document.getElementById("tab-" + t);
     if (sec) sec.classList.toggle("hidden", t !== name);
     const btn = document.getElementById("tabBtn-" + t);
     if (btn) {
-      btn.className = t === name
-        ? "tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm"
-        : "tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900";
+      if (t === "console") {
+        btn.className = (!isSuper ? "hidden " : "") + (t === name
+          ? "tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-amber-100 text-amber-900 shadow-sm"
+          : "tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-amber-700 hover:text-amber-900");
+      } else {
+        btn.className = t === name
+          ? "tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm"
+          : "tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900";
+      }
     }
     const mobBtn = document.getElementById("mobTabBtn-" + t);
     if (mobBtn) {
-      mobBtn.className = t === name
-        ? "flex flex-col items-center justify-center gap-0.5 text-indigo-700 font-bold transition"
-        : "flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold transition";
+      if (t === "console") {
+        mobBtn.className = (!isSuper ? "hidden " : "") + (t === name
+          ? "flex flex-col items-center justify-center gap-0.5 text-amber-700 font-extrabold transition"
+          : "flex flex-col items-center justify-center gap-0.5 text-amber-600/80 font-semibold transition");
+      } else {
+        mobBtn.className = t === name
+          ? "flex flex-col items-center justify-center gap-0.5 text-indigo-700 font-bold transition"
+          : "flex flex-col items-center justify-center gap-0.5 text-slate-500 font-semibold transition";
+      }
     }
   });
+  if (name === "console") {
+    loadAllBranchesConsole(false);
+  }
   if (isMobileRestricted()) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
