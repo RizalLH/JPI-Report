@@ -5620,16 +5620,17 @@ function buildSixMonthSalesMap(billingRows) {
   if (!maxDate) {
     return { map: new Map(), from: "", to: "", hasBilling: false };
   }
-  const dt = new Date(maxDate + "T00:00:00Z");
-  dt.setUTCMonth(dt.getUTCMonth() - 6);
-  const fromDate = dt.toISOString().slice(0, 10);
+  // Tepat 6 bulan kalender penuh: tgl 1 bulan ke-1 s/d akhir bulan ke-6 (berdasarkan bulan billing terakhir, bukan tanggal aktual)
+  const [maxY, maxM] = maxDate.split("-").map(x => parseInt(x, 10));
+  const fromDate = new Date(Date.UTC(maxY, (maxM - 1) - 5, 1)).toISOString().slice(0, 10);
+  const toDate = new Date(Date.UTC(maxY, maxM, 0)).toISOString().slice(0, 10);
 
   const map = new Map();
   for (const b of rows) {
     // [0:doc, 1:dateISO, ..., 5:matNo, 6:matDesc, 7:qty, 8:uom, 9:totalIncTax, ..., 11:billType]
     if (normStr(b[11]).toUpperCase() === "ZR01") continue;
     const d = (b[1] || "").slice(0, 10);
-    if (!d || d < fromDate) continue;
+    if (!d || d < fromDate || d > toDate) continue;
     const matNo = normStr(b[5]);
     if (!matNo) continue;
     let entry = map.get(matNo);
@@ -5644,7 +5645,7 @@ function buildSixMonthSalesMap(billingRows) {
     entry.totalVal += Number(b[9]) || 0;
   }
 
-  return { map, from: fromDate, to: maxDate, hasBilling: true };
+  return { map, from: fromDate, to: toDate, hasBilling: true };
 }
 
 function movementBadgeHtml(it) {
@@ -5729,7 +5730,7 @@ function computeStockItems(stockRows, masterRows, slocFilter, salesAnalysis) {
     let movement = "";
     if (hasBilling) {
       if (sales6mDocs === 0) movement = "NON";
-      else if (sales6mMonths >= 4 || sales6mDocs >= 6) movement = "FAST";
+      else if (sales6mMonths > 2) movement = "FAST";
       else movement = "SLOW";
     }
 
@@ -5779,7 +5780,7 @@ function rebuildStockAndRender() {
   const winEl = document.getElementById("stockSalesWindowInfo");
   if (winEl) {
     winEl.textContent = salesAnalysis.hasBilling
-      ? `Periode Analisa Billing: ${fmtDateID(salesAnalysis.from)} – ${fmtDateID(salesAnalysis.to)} (Fast: ≥4 bln aktif / ≥6 fkt)`
+      ? `Periode Analisa Billing (6 Bln): ${fmtDateID(salesAnalysis.from)} – ${fmtDateID(salesAnalysis.to)} (Fast: > 2 bln aktif • Slow: 1–2 bln)`
       : "Upload Report Billing agar analisa Fast/Slow Moving 6 bulan terakhir tampil otomatis";
   }
 
