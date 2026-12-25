@@ -2167,6 +2167,94 @@ function cancelBranchPassword() {
   if (errEl) { errEl.classList.add("hidden"); errEl.textContent = ""; }
 }
 
+const WRONG_PW_AUDIO_URL = "./salah.mp3";
+let _wrongPwAudioEl = null;
+let _wrongPwAudioCtx = null;
+let _wrongPwShouldPlay = false;
+
+function getWrongPwAudioEl() {
+  if (!_wrongPwAudioEl) {
+    _wrongPwAudioEl = new Audio(WRONG_PW_AUDIO_URL);
+    _wrongPwAudioEl.preload = "auto";
+  }
+  return _wrongPwAudioEl;
+}
+
+// Buka kunci audio secara sinkron di momen klik tombol (wajib untuk iPhone Safari & Chrome HP)
+function primeWrongPwAudio() {
+  _wrongPwShouldPlay = false;
+  try {
+    const el = getWrongPwAudioEl();
+    el.muted = true;
+    const p = el.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => {
+        if (!_wrongPwShouldPlay) {
+          el.pause();
+          el.currentTime = 0;
+          el.muted = false;
+        }
+      }).catch(() => { el.muted = false; });
+    }
+  } catch (_) {}
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) {
+      if (!_wrongPwAudioCtx) _wrongPwAudioCtx = new AC();
+      if (_wrongPwAudioCtx.state === "suspended") _wrongPwAudioCtx.resume().catch(() => {});
+    }
+  } catch (_) {}
+}
+
+function playFallbackSadTrombone() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!_wrongPwAudioCtx) _wrongPwAudioCtx = new AC();
+    const ctx = _wrongPwAudioCtx;
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+    const notes = [
+      { f: 311.13, t: 0.00, d: 0.24 },
+      { f: 293.66, t: 0.26, d: 0.24 },
+      { f: 277.18, t: 0.52, d: 0.24 },
+      { f: 261.63, t: 0.78, d: 0.65, slideTo: 233.08 }
+    ];
+    for (const n of notes) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(n.f, now + n.t);
+      if (n.slideTo) {
+        osc.frequency.linearRampToValueAtTime(n.slideTo, now + n.t + n.d);
+      }
+      gain.gain.setValueAtTime(0.001, now + n.t);
+      gain.gain.linearRampToValueAtTime(0.16, now + n.t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + n.t);
+      osc.stop(now + n.t + n.d + 0.02);
+    }
+  } catch (_) {}
+}
+
+function playWrongPwSound() {
+  _wrongPwShouldPlay = true;
+  try {
+    const el = getWrongPwAudioEl();
+    el.muted = false;
+    el.volume = 1;
+    el.currentTime = 0;
+    const p = el.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => playFallbackSadTrombone());
+    }
+  } catch (_) {
+    playFallbackSadTrombone();
+  }
+}
+
 async function submitBranchPassword(e) {
   if (e) e.preventDefault();
   const code = STATE.pendingBranchCode;
@@ -2176,6 +2264,7 @@ async function submitBranchPassword(e) {
   const btn = document.getElementById("btnBranchPwSubmit");
   const pw = inp.value;
 
+  primeWrongPwAudio();
   errEl.classList.add("hidden");
   btn.disabled = true;
   btn.textContent = "Memeriksa...";
@@ -2191,6 +2280,7 @@ async function submitBranchPassword(e) {
       }
       await enterBranch(code);
     } else {
+      playWrongPwSound();
       const msg = (res && res.error) || "Yaelaaahh!!!";
       errEl.textContent = msg;
       errEl.classList.remove("hidden");
