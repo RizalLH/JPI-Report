@@ -2146,6 +2146,7 @@ function closeBranchGate() {
 
 function openBranchPasswordPrompt(code) {
   STATE.pendingBranchCode = code;
+  preloadWrongPwAudio();
   document.getElementById("branchListView").classList.add("hidden");
   document.getElementById("branchPasswordView").classList.remove("hidden");
   document.getElementById("branchPwTargetTitle").textContent = `${getSalesOrgLabel(code)} (${code})`;
@@ -2168,50 +2169,76 @@ function cancelBranchPassword() {
 }
 
 const WRONG_PW_AUDIO_URL = "./salah.mp3";
-let _wrongPwAudioEl = null;
 let _wrongPwAudioCtx = null;
-let _wrongPwShouldPlay = false;
+let _wrongPwAudioBuffer = null;
+let _wrongPwRawBytes = null;
+let _wrongPwLoadPromise = null;
+let _wrongPwActiveSource = null;
 
-function getWrongPwAudioEl() {
-  if (!_wrongPwAudioEl) {
-    _wrongPwAudioEl = new Audio(WRONG_PW_AUDIO_URL);
-    _wrongPwAudioEl.preload = "auto";
-  }
-  return _wrongPwAudioEl;
+function getWrongPwAudioCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!_wrongPwAudioCtx) _wrongPwAudioCtx = new AC();
+  return _wrongPwAudioCtx;
 }
 
-// Buka kunci audio secara sinkron di momen klik tombol (wajib untuk iPhone Safari & Chrome HP)
+// Preload salah.mp3 ke RAM sejak form password dibuka agar saat salah password langsung bunyi utuh tanpa terpotong
+function preloadWrongPwAudio() {
+  if (_wrongPwAudioBuffer) return Promise.resolve(_wrongPwAudioBuffer);
+  if (_wrongPwLoadPromise) return _wrongPwLoadPromise;
+  _wrongPwLoadPromise = fetch(WRONG_PW_AUDIO_URL, { cache: "force-cache" })
+    .then(res => {
+      if (!res.ok) throw new Error("Audio HTTP " + res.status);
+      return res.arrayBuffer();
+    })
+    .then(buf => {
+      _wrongPwRawBytes = buf;
+      const ctx = getWrongPwAudioCtx();
+      if (!ctx) return null;
+      return decodeAudioCompat(ctx, buf.slice(0));
+    })
+    .then(decoded => {
+      if (decoded) _wrongPwAudioBuffer = decoded;
+      return decoded;
+    })
+    .catch(() => {
+      _wrongPwLoadPromise = null;
+      return null;
+    });
+  return _wrongPwLoadPromise;
+}
+
+function decodeAudioCompat(ctx, arrayBuf) {
+  return new Promise((resolve, reject) => {
+    try {
+      const p = ctx.decodeAudioData(arrayBuf, res => resolve(res), err => reject(err));
+      if (p && typeof p.then === "function") p.then(resolve).catch(reject);
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+// Buka kunci Web Audio secara sinkron saat user tap Masuk (pakai 1-sample hening agar iPhone & Android tidak memotong MP3)
 function primeWrongPwAudio() {
-  _wrongPwShouldPlay = false;
   try {
-    const el = getWrongPwAudioEl();
-    el.muted = true;
-    const p = el.play();
-    if (p && typeof p.then === "function") {
-      p.then(() => {
-        if (!_wrongPwShouldPlay) {
-          el.pause();
-          el.currentTime = 0;
-          el.muted = false;
-        }
-      }).catch(() => { el.muted = false; });
+    const ctx = getWrongPwAudioCtx();
+    if (ctx) {
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      const silent = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = silent;
+      src.connect(ctx.destination);
+      src.start(0);
     }
   } catch (_) {}
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) {
-      if (!_wrongPwAudioCtx) _wrongPwAudioCtx = new AC();
-      if (_wrongPwAudioCtx.state === "suspended") _wrongPwAudioCtx.resume().catch(() => {});
-    }
-  } catch (_) {}
+  preloadWrongPwAudio();
 }
 
 function playFallbackSadTrombone() {
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    if (!_wrongPwAudioCtx) _wrongPwAudioCtx = new AC();
-    const ctx = _wrongPwAudioCtx;
+    const ctx = getWrongPwAudioCtx();
+    if (!ctx) return;
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
     const now = ctx.currentTime;
     const notes = [
@@ -2239,13 +2266,39 @@ function playFallbackSadTrombone() {
   } catch (_) {}
 }
 
-function playWrongPwSound() {
-  _wrongPwShouldPlay = true;
+async function playWrongPwSound() {
   try {
-    const el = getWrongPwAudioEl();
-    el.muted = false;
+    const ctx = getWrongPwAudioCtx();
+    if (ctx) {
+      if (ctx.state === "suspended") {
+        try { await ctx.resume(); } catch (_) {}
+      }
+      let decoded = _wrongPwAudioBuffer;
+      if (!decoded && _wrongPwRawBytes) {
+        try {
+          decoded = await decodeAudioCompat(ctx, _wrongPwRawBytes.slice(0));
+          _wrongPwAudioBuffer = decoded;
+        } catch (_) {}
+      }
+      if (!decoded) {
+        decoded = await preloadWrongPwAudio();
+      }
+      if (decoded) {
+        try { if (_wrongPwActiveSource) _wrongPwActiveSource.stop(); } catch (_) {}
+        const src = ctx.createBufferSource();
+        src.buffer = decoded;
+        src.connect(ctx.destination);
+        _wrongPwActiveSource = src;
+        src.start(0);
+        return;
+      }
+    }
+  } catch (_) {}
+
+  // Fallback jika Web Audio tidak tersedia
+  try {
+    const el = new Audio(WRONG_PW_AUDIO_URL);
     el.volume = 1;
-    el.currentTime = 0;
     const p = el.play();
     if (p && typeof p.catch === "function") {
       p.catch(() => playFallbackSadTrombone());
